@@ -13,14 +13,18 @@ import {
   getRefreshCookieOptions,
   REFRESH_TOKEN_TTL_MS,
 } from '../utils/refreshToken.js'
-import { sendPasswordResetEmail } from '../services/emailService.js'
+import {
+  EmailDeliveryError,
+  getSafeEmailFailureDetails,
+  sendPasswordResetEmail,
+} from '../services/emailService.js'
 import { createFrontendApplicationUrl } from '../configs/frontendConfiguration.js'
 import { RegistrationConflictError, registerUser } from '../services/registrationService.js'
 import { IdentifierPolicyError } from '../utils/identifierPolicy.js'
 
-const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000
-const FORGOT_PASSWORD_MESSAGE = '如果此 Email 已註冊，我們會寄送密碼重設連結。'
-const INVALID_RESET_TOKEN_MESSAGE = '密碼重設連結無效或已過期'
+export const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000
+export const FORGOT_PASSWORD_MESSAGE = '如果此 Email 已註冊，我們會寄送密碼重設連結。'
+export const INVALID_RESET_TOKEN_MESSAGE = '密碼重設連結無效或已過期'
 
 const registerSchema = yup.object({
   account: yup.string().required(),
@@ -203,48 +207,88 @@ export const logout = async (req: Request, res: Response) => {
   })
 }
 
-const issuePasswordReset = async (email: string) => {
-  const user = await User.findOne({ email })
+type PasswordResetUser = {
+  id: string
+  email: string
+}
+
+type PasswordResetDependencies = {
+  findUserByEmail(email: string): Promise<PasswordResetUser | null>
+  upsertResetToken(userId: string, tokenHash: string, expiresAt: Date): Promise<void>
+  createToken(): string
+  hashToken(token: string): string
+  createResetUrl(token: string): string
+  sendResetEmail(recipient: string, resetUrl: string): Promise<unknown>
+  now(): number
+}
+
+const passwordResetDependencies: PasswordResetDependencies = {
+  async findUserByEmail(email) {
+    const user = await User.findOne({ email }).select('_id email').lean()
+    return user ? { id: user._id.toString(), email: user.email } : null
+  },
+  async upsertResetToken(userId, tokenHash, expiresAt) {
+    await PasswordResetToken.findOneAndUpdate(
+      { user: userId },
+      { tokenHash, expiresAt },
+      { upsert: true, runValidators: true },
+    )
+  },
+  createToken: random,
+  hashToken: hash,
+  createResetUrl(token) {
+    const resetUrl = createFrontendApplicationUrl('reset-password')
+    resetUrl.searchParams.set('token', token)
+    return resetUrl.toString()
+  },
+  sendResetEmail: sendPasswordResetEmail,
+  now: Date.now,
+}
+
+export const issuePasswordReset = async (
+  email: string,
+  overrides: Partial<PasswordResetDependencies> = {},
+) => {
+  const dependencies = { ...passwordResetDependencies, ...overrides }
+  const user = await dependencies.findUserByEmail(email)
 
   if (!user) {
     return
   }
 
-  const rawToken = random()
-  const tokenHash = hash(rawToken)
+  const rawToken = dependencies.createToken()
+  const tokenHash = dependencies.hashToken(rawToken)
+  const expiresAt = new Date(dependencies.now() + PASSWORD_RESET_TOKEN_TTL_MS)
 
-  await PasswordResetToken.findOneAndUpdate(
-    { user: user._id },
-    {
-      tokenHash,
-      expiresAt: new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS),
-    },
-    {
-      upsert: true,
-      runValidators: true,
-    },
-  )
+  await dependencies.upsertResetToken(user.id, tokenHash, expiresAt)
 
-  const resetUrl = createFrontendApplicationUrl('reset-password')
-  resetUrl.searchParams.set('token', rawToken)
-
-  await sendPasswordResetEmail(user.email, resetUrl.toString())
+  await dependencies.sendResetEmail(user.email, dependencies.createResetUrl(rawToken))
 }
 
-export const forgotPassword = async (req: Request, res: Response) => {
-  const { email } = await forgotPasswordSchema.validate(req.body, {
-    stripUnknown: true,
-  })
+const logPasswordResetFailure = (error: unknown) => {
+  if (error instanceof EmailDeliveryError) {
+    console.error('Password reset email delivery failed', getSafeEmailFailureDetails(error))
+    return
+  }
 
-  void issuePasswordReset(email).catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    console.error('Password reset request processing failed: ' + message)
-  })
-
-  res.status(StatusCodes.OK).json({
-    message: FORGOT_PASSWORD_MESSAGE,
-  })
+  console.error('Password reset request processing failed', { category: 'unexpected' })
 }
+
+export const createForgotPasswordHandler =
+  (processRequest: (email: string) => Promise<void> = issuePasswordReset) =>
+  async (req: Request, res: Response) => {
+    const { email } = await forgotPasswordSchema.validate(req.body, {
+      stripUnknown: true,
+    })
+
+    void processRequest(email).catch(logPasswordResetFailure)
+
+    res.status(StatusCodes.OK).json({
+      message: FORGOT_PASSWORD_MESSAGE,
+    })
+  }
+
+export const forgotPassword = createForgotPasswordHandler()
 
 export const resetPassword = async (req: Request, res: Response) => {
   const { token, password } = await resetPasswordSchema.validate(req.body, {

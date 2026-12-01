@@ -12,9 +12,13 @@ import { registrationMigrationGate } from '../middlewares/registrationMigrationG
 
 const router = express.Router()
 
-const forgotPasswordLimiter = rateLimit({
+export const FORGOT_PASSWORD_RATE_LIMIT = {
   windowMs: 15 * 60 * 1000,
   limit: 5,
+} as const
+
+const forgotPasswordLimiter = rateLimit({
+  ...FORGOT_PASSWORD_RATE_LIMIT,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
