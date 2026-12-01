@@ -1,5 +1,5 @@
 <template>
-  <div class="page-shell pb-8 pt-6 sm:pt-8">
+  <div class="page-shell max-w-[80rem] pb-8 pt-6 sm:pt-8">
     <nav
       class="mb-6 flex min-w-0 items-center gap-2 text-sm text-muted-foreground"
       aria-label="麵包屑"
@@ -18,7 +18,9 @@
     </nav>
 
     <div v-if="isLoading" aria-label="電影詳情載入中">
-      <div class="grid gap-8 py-2 lg:grid-cols-[minmax(15rem,22rem)_1fr] lg:gap-12">
+      <div
+        class="grid gap-8 py-2 lg:grid-cols-[minmax(15rem,18.75rem)_minmax(0,1fr)] lg:gap-12 xl:gap-16"
+      >
         <div class="aspect-[2/3] animate-pulse rounded-sm bg-secondary"></div>
         <div class="py-2">
           <div class="h-4 w-28 animate-pulse rounded bg-secondary"></div>
@@ -62,43 +64,35 @@
     </div>
 
     <div v-else-if="movie">
-      <article class="grid gap-8 py-2 lg:grid-cols-[minmax(15rem,22rem)_1fr] lg:gap-12">
-        <div class="mx-auto w-full max-w-[15rem] sm:max-w-xs lg:mx-0 lg:max-w-sm">
-          <img
-            v-if="movie.poster_path"
-            :src="getPosterUrl(movie.poster_path)"
+      <article
+        class="grid gap-8 py-2 lg:grid-cols-[minmax(15rem,18.75rem)_minmax(0,1fr)] lg:gap-12 xl:gap-16"
+      >
+        <div class="mx-auto flex w-full justify-center lg:mx-0 lg:justify-start">
+          <CollectorCase
+            :poster-url="movie.poster_path ? getPosterUrl(movie.poster_path) : null"
+            :title="primaryTitle"
             :alt="`${primaryTitle} 電影海報`"
-            class="aspect-[2/3] w-full rounded-sm object-cover shadow-[0_20px_44px_rgba(0,0,0,0.3)]"
           />
-          <div
-            v-else
-            class="flex aspect-[2/3] w-full flex-col items-center justify-center gap-3 rounded-sm bg-secondary text-muted-foreground"
-            role="img"
-            :aria-label="`${primaryTitle} 暫無電影海報`"
-          >
-            <span class="text-5xl font-bold text-accent-caramel/30" aria-hidden="true">M</span>
-            <span>暫無海報</span>
-          </div>
         </div>
 
-        <div class="min-w-0 py-1 lg:flex lg:flex-col lg:py-3">
+        <div class="min-w-0 py-1 lg:py-2">
           <p
             class="font-display-en text-sm font-semibold uppercase tracking-[0.2em] text-accent-caramel"
           >
             Movie Detail
           </p>
           <div
-            class="mt-3 grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-6"
+            class="mt-3 grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-6"
           >
             <h1
-              class="min-w-0 font-display-zh text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl"
+              class="min-w-0 font-display-zh text-3xl font-semibold leading-[1.14] tracking-tight text-foreground sm:text-4xl xl:text-[2.75rem]"
             >
               {{ primaryTitle }}
             </h1>
             <button
               v-if="userStore.isLoggedIn"
               type="button"
-              class="inline-flex min-h-11 w-fit shrink-0 items-center rounded-md px-2 font-sans text-sm font-semibold text-foreground hover:text-accent-caramel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 md:justify-self-end"
+              class="inline-flex min-h-11 w-fit shrink-0 items-center rounded-md px-2 font-sans text-sm font-semibold text-foreground hover:text-accent-caramel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 md:mt-0.5 md:justify-self-end"
               :disabled="discussionResolving"
               @click="openDiscussion"
             >
@@ -116,7 +110,7 @@
             {{ secondaryTitle }}
           </p>
 
-          <dl v-if="hasMetadata" class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <dl v-if="hasMetadata" class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
             <div v-if="movie.release_date" class="border-r border-border pr-4">
               <dt class="sr-only">上映日期</dt>
               <dd>
@@ -140,7 +134,7 @@
             </div>
           </dl>
 
-          <section class="mt-7" aria-labelledby="movie-overview-heading">
+          <section class="mt-6" aria-labelledby="movie-overview-heading">
             <h2 id="movie-overview-heading" class="text-xl font-bold text-foreground">電影簡介</h2>
             <p
               v-if="movie.overview && movie.overviewLocale === 'en-US'"
@@ -157,7 +151,7 @@
             <p v-else class="mt-3 text-base text-muted-foreground">目前沒有電影簡介。</p>
           </section>
 
-          <div class="mt-7 grid gap-5 border-t border-border pt-6 lg:flex-1 lg:pt-0">
+          <div class="mt-6 grid gap-4 border-t border-border pt-5">
             <div class="flex items-center gap-4">
               <button
                 type="button"
@@ -335,6 +329,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useQuery, useQueryCache } from '@pinia/colada'
 import MovieCarousel from '@/components/MovieCarousel.vue'
+import CollectorCase from '@/components/movies/CollectorCase.vue'
 import CollectionMembershipPicker from '@/components/collections/CollectionMembershipPicker.vue'
 import PeopleCard from '@/components/user/PeopleCard.vue'
 import { followUser, unfollowUser } from '@/services/follows'

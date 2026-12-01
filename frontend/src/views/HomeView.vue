@@ -494,21 +494,12 @@ onMounted(async () => {
   display: inline-block;
   width: 1em;
   margin-left: 0.5rem;
-  opacity: 0;
-  transform: translateX(-0.125rem);
-  transition:
-    opacity 180ms ease,
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+  transform: none;
 }
 
 .home-hero-cta:focus-visible .home-hero-cta__fill,
 .home-hero-cta:active .home-hero-cta__fill {
-  transform: translateX(0);
-}
-
-.home-hero-cta:focus-visible .home-hero-cta__arrow,
-.home-hero-cta:active .home-hero-cta__arrow {
-  opacity: 1;
   transform: translateX(0);
 }
 
@@ -518,11 +509,6 @@ onMounted(async () => {
 
 @media (hover: hover) and (pointer: fine) {
   .home-hero-cta:hover .home-hero-cta__fill {
-    transform: translateX(0);
-  }
-
-  .home-hero-cta:hover .home-hero-cta__arrow {
-    opacity: 1;
     transform: translateX(0);
   }
 }
@@ -562,15 +548,8 @@ onMounted(async () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-hero-cta__fill,
-  .home-hero-cta__arrow {
+  .home-hero-cta__fill {
     transition: none;
-  }
-
-  .home-hero-cta:hover .home-hero-cta__arrow,
-  .home-hero-cta:focus-visible .home-hero-cta__arrow,
-  .home-hero-cta:active .home-hero-cta__arrow {
-    transform: none;
   }
 }
 

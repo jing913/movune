@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'vue'
-import { Dna, RefreshCw } from '@lucide/vue'
+import {
+  computed,
+  nextTick,
+  onBeforeMount,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  type CSSProperties,
+} from 'vue'
+import { ArrowRight, Dna, RefreshCw, Sparkles } from '@lucide/vue'
 import UserAvatar from '@/components/user/UserAvatar.vue'
 import {
   getMovieDetails,
@@ -291,6 +299,7 @@ onBeforeUnmount(() => {
           @click="loadRound"
         >
           開始探索
+          <ArrowRight class="size-4" aria-hidden="true" />
         </button>
       </section>
 
@@ -400,11 +409,8 @@ onBeforeUnmount(() => {
               </p>
             </template>
 
-            <button
-              type="button"
-              class="mt-8 min-h-11 rounded-md px-4 text-sm font-semibold text-foreground hover:bg-surface-raised"
-              @click="showPersonReveal"
-            >
+            <button type="button" class="encounter-reveal-button mt-8" @click="showPersonReveal">
+              <Sparkles class="size-4" aria-hidden="true" />
               立即揭曉
             </button>
           </article>
@@ -457,6 +463,7 @@ onBeforeUnmount(() => {
                 class="encounter-primary-button w-full"
               >
                 查看主頁
+                <ArrowRight class="size-4" aria-hidden="true" />
               </RouterLink>
             </div>
           </article>
@@ -507,6 +514,7 @@ onBeforeUnmount(() => {
   min-height: 2.75rem;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   border-radius: 0.5rem;
   background: var(--primary-cta);
   padding: 0.625rem 1.25rem;
@@ -515,6 +523,31 @@ onBeforeUnmount(() => {
   transition:
     background-color 180ms ease,
     opacity 180ms ease;
+}
+
+.encounter-reveal-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--foreground);
+  padding: 0.625rem 1.25rem;
+  color: var(--background);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 180ms ease;
+}
+
+.encounter-reveal-button:hover,
+.encounter-reveal-button:focus-visible {
+  background: color-mix(in srgb, var(--foreground) 90%, var(--accent-caramel-light));
+}
+
+.encounter-reveal-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .encounter-primary-button:hover {

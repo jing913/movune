@@ -547,7 +547,7 @@ watch(isMenuOpen, (isOpen) => {
               <li>
                 <RouterLink
                   to="/"
-                  class="block border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  class="block border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-white focus-visible:text-white"
                   exact-active-class="!border-accent-caramel !text-foreground"
                 >
                   首頁
@@ -556,7 +556,7 @@ watch(isMenuOpen, (isOpen) => {
               <li>
                 <RouterLink
                   to="/explore"
-                  class="block border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  class="block border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-white focus-visible:text-white"
                   active-class="!border-accent-caramel !text-foreground"
                 >
                   探索電影
@@ -567,7 +567,7 @@ watch(isMenuOpen, (isOpen) => {
                   <DropdownMenuTrigger as-child>
                     <button
                       type="button"
-                      class="inline-flex items-center gap-1 whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground"
+                      class="inline-flex items-center gap-1 whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-white focus-visible:text-white"
                       :class="
                         route.path === '/people' || route.path === '/encounter'
                           ? '!border-accent-caramel !text-foreground'
@@ -588,7 +588,7 @@ watch(isMenuOpen, (isOpen) => {
                   >
                     <DropdownMenuItem
                       as-child
-                      class="rounded-md p-0 data-[highlighted]:bg-surface data-[highlighted]:text-foreground"
+                      class="rounded-md p-0 data-[highlighted]:bg-foreground data-[highlighted]:text-background"
                     >
                       <RouterLink
                         to="/people"
@@ -600,7 +600,7 @@ watch(isMenuOpen, (isOpen) => {
 
                     <DropdownMenuItem
                       as-child
-                      class="mt-1 rounded-md p-0 data-[highlighted]:bg-surface data-[highlighted]:text-foreground"
+                      class="mt-1 rounded-md p-0 data-[highlighted]:bg-foreground data-[highlighted]:text-background"
                     >
                       <RouterLink
                         to="/encounter"
@@ -615,7 +615,7 @@ watch(isMenuOpen, (isOpen) => {
               <li>
                 <RouterLink
                   to="/announcements"
-                  class="block whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  class="block whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-white focus-visible:text-white"
                   active-class="!border-accent-caramel !text-foreground"
                 >
                   公告中心
@@ -838,7 +838,7 @@ watch(isMenuOpen, (isOpen) => {
               >
                 <RouterLink
                   to="/movie-space"
-                  class="block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
+                  class="block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background"
                   role="menuitem"
                   @click="closeUserMenu()"
                 >
@@ -846,7 +846,7 @@ watch(isMenuOpen, (isOpen) => {
                 </RouterLink>
                 <RouterLink
                   to="/my-movie-space"
-                  class="mt-1 block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
+                  class="mt-1 block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background"
                   role="menuitem"
                   @click="closeUserMenu()"
                 >
@@ -854,7 +854,7 @@ watch(isMenuOpen, (isOpen) => {
                 </RouterLink>
                 <RouterLink
                   to="/account-settings"
-                  class="mt-1 block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
+                  class="mt-1 block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background"
                   role="menuitem"
                   @click="closeUserMenu()"
                 >
@@ -862,7 +862,7 @@ watch(isMenuOpen, (isOpen) => {
                 </RouterLink>
                 <button
                   type="button"
-                  class="mt-1 block w-full rounded-md px-4 py-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                  class="mt-1 block w-full rounded-md px-4 py-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background"
                   role="menuitem"
                   @click="handleLogout"
                 >
