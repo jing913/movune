@@ -87,6 +87,7 @@ describe('Claim-aware registration service', () => {
     assert.deepEqual(users[0].source, {
       _id: fixedId,
       account: 'Jos\u00e9_01',
+      displayName: 'Jos\u00e9_01',
       email: 'Mixed.Case+Tag@Example.COM',
       password: 'password123',
     })

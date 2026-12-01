@@ -90,6 +90,7 @@ export const serializeCurrentUser = async (user: Express.User, evaluatedAt: Date
   const serialized = serializeUser(user)
   return {
     ...serialized,
+    email: user.email,
     capabilities: {
       ...serialized.capabilities,
       ...(await deriveMemberReadCapabilities(user, evaluatedAt)),

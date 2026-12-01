@@ -14,6 +14,8 @@ import CollectionDetailView from '@/views/CollectionDetailView.vue'
 import AnnouncementCenterView from '@/views/AnnouncementCenterView.vue'
 import AnnouncementDetailView from '@/views/AnnouncementDetailView.vue'
 import EnforcementNoticesView from '@/views/EnforcementNoticesView.vue'
+import AccountSettingsView from '@/views/AccountSettingsView.vue'
+import VerifyEmailView from '@/views/VerifyEmailView.vue'
 import AnnouncementAdminListView from '@/views/admin/AnnouncementAdminListView.vue'
 import AnnouncementAdminEditorView from '@/views/admin/AnnouncementAdminEditorView.vue'
 import MemberAdminListView from '@/views/admin/MemberAdminListView.vue'
@@ -96,6 +98,17 @@ const routes: RouteRecordRaw[] = [
     meta: {
       requiresAuth: true,
     },
+  },
+  {
+    path: '/account-settings',
+    name: 'account-settings',
+    component: AccountSettingsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/verify-email',
+    name: 'verify-email',
+    component: VerifyEmailView,
   },
   {
     path: '/account/enforcement-notices',

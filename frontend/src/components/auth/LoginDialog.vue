@@ -22,22 +22,38 @@
               :aria-invalid="Boolean(errors.account)"
               :aria-describedby="errors.account ? 'auth-account-error' : undefined"
             />
+            <FieldDescription>可用於登入，建立後無法修改。</FieldDescription>
             <FieldError id="auth-account-error" :errors="[errors.account]" />
           </Field>
 
-          <Field :data-invalid="Boolean(errors.email)">
-            <FieldLabel for="auth-email">Email</FieldLabel>
+          <Field v-if="mode === 'login'" :data-invalid="Boolean(errors.identifier)">
+            <FieldLabel for="auth-identifier">帳號或電子郵件</FieldLabel>
+            <Input
+              id="auth-identifier"
+              v-model="identifier"
+              v-bind="identifierAttrs"
+              type="text"
+              placeholder="請輸入帳號或電子郵件"
+              autocomplete="username"
+              :aria-invalid="Boolean(errors.identifier)"
+            />
+            <FieldError :errors="[errors.identifier]" />
+          </Field>
+
+          <Field v-else :data-invalid="Boolean(errors.email)">
+            <FieldLabel for="auth-email">電子郵件</FieldLabel>
             <Input
               id="auth-email"
               v-model="email"
               v-bind="emailAttrs"
               type="email"
-              placeholder="請輸入 Email"
+              placeholder="請輸入電子郵件"
               autocomplete="email"
               :aria-invalid="Boolean(errors.email)"
               :aria-describedby="errors.email ? 'auth-email-error' : undefined"
             />
             <FieldError id="auth-email-error" :errors="[errors.email]" />
+            <FieldDescription v-if="mode === 'register'">用於登入與帳號安全。</FieldDescription>
           </Field>
 
           <Field v-if="mode !== 'forgot'" :data-invalid="Boolean(errors.password)">
@@ -163,6 +179,7 @@ import { useUserStore } from '@/stores/user'
 type AuthMode = 'login' | 'register' | 'forgot'
 
 interface AuthFormValues {
+  identifier: string
   account: string
   email: string
   password: string
@@ -174,6 +191,7 @@ interface ApiErrorResponse {
 }
 
 const emptyFormValues: AuthFormValues = {
+  identifier: '',
   account: '',
   email: '',
   password: '',
@@ -202,7 +220,7 @@ const dialogTitle = computed(() => {
 })
 
 const dialogDescription = computed(() => {
-  if (mode.value === 'forgot') return '輸入註冊 Email，我們會提供密碼重設方式。'
+  if (mode.value === 'forgot') return '輸入註冊電子郵件，我們會提供密碼重設方式。'
   if (mode.value === 'register') return '建立 Movune 帳號，從收藏電影開始整理你的電影品味。'
   return '登入後即可管理收藏、Movie DNA 與探索電影同好。'
 })
@@ -217,8 +235,9 @@ const submitLabel = computed(() => {
 
 const loginSchema = toTypedSchema(
   yup.object({
+    identifier: yup.string().required('請輸入帳號或電子郵件'),
     account: yup.string().default(''),
-    email: yup.string().required('請輸入 Email').email('Email 格式不正確'),
+    email: yup.string().default(''),
     password: yup.string().required('請輸入密碼'),
     rememberMe: yup.boolean().required(),
   }),
@@ -226,8 +245,9 @@ const loginSchema = toTypedSchema(
 
 const registerSchema = toTypedSchema(
   yup.object({
+    identifier: yup.string().default(''),
     account: yup.string().required('請輸入帳號'),
-    email: yup.string().required('請輸入 Email').email('Email 格式不正確'),
+    email: yup.string().required('請輸入電子郵件').email('電子郵件格式不正確'),
     password: yup.string().required('請輸入密碼').min(8, '密碼至少需要 8 個字元'),
     rememberMe: yup.boolean().default(false),
   }),
@@ -235,8 +255,9 @@ const registerSchema = toTypedSchema(
 
 const forgotPasswordSchema = toTypedSchema(
   yup.object({
+    identifier: yup.string().default(''),
     account: yup.string().default(''),
-    email: yup.string().required('請輸入 Email').email('Email 格式不正確'),
+    email: yup.string().required('請輸入電子郵件').email('電子郵件格式不正確'),
     password: yup.string().default(''),
     rememberMe: yup.boolean().default(false),
   }),
@@ -256,6 +277,7 @@ const { defineField, errors, handleSubmit, isSubmitting, resetForm } = useForm<A
 })
 
 const [account, accountAttrs] = defineField('account')
+const [identifier, identifierAttrs] = defineField('identifier')
 const [email, emailAttrs] = defineField('email')
 const [password, passwordAttrs] = defineField('password')
 const [rememberMe, rememberMeAttrs] = defineField('rememberMe')
@@ -313,7 +335,7 @@ const onSubmit = handleSubmit(
 
     try {
       if (submittedMode === 'login') {
-        await userStore.login(values.email, values.password, values.rememberMe)
+        await userStore.login(values.identifier, values.password, values.rememberMe)
         resetDialogState()
         emit('update:open', false)
         return
@@ -335,7 +357,7 @@ const onSubmit = handleSubmit(
     } catch (error) {
       if (submittedMode === 'login') {
         if (axios.isAxiosError<ApiErrorResponse>(error) && error.response?.status === 401) {
-          errorMessage.value = 'Email 或密碼錯誤'
+          errorMessage.value = '帳號、電子郵件或密碼不正確'
         } else {
           errorMessage.value = '登入失敗，請稍後再試'
         }

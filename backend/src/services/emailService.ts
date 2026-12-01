@@ -235,3 +235,24 @@ export const sendPasswordResetEmail = async (
     },
     transport,
   )
+
+export const sendEmailChangeVerificationEmail = async (
+  recipient: string,
+  verificationUrl: string,
+  transport?: Pick<Transporter, 'sendMail'>,
+) =>
+  sendEmail(
+    {
+      to: recipient,
+      subject: 'Movune 電子郵件變更驗證',
+      text: [
+        '我們收到你的 Movune 電子郵件變更請求。',
+        '',
+        '請在 30 分鐘內使用以下連結完成驗證：',
+        verificationUrl,
+        '',
+        '如果你沒有提出此要求，請不要使用此連結。',
+      ].join('\n'),
+    },
+    transport,
+  )

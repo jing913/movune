@@ -13,11 +13,14 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 const props = defineProps<{
   userId: string
   account: string
+  avatar?: string
   size?: 'default' | 'large'
 }>()
 
 const avatarUrl = computed(() => {
-  // 根據 props.userId 產生 DiceBear URL
-  return `https://api.dicebear.com/10.x/notionists/svg?seed=${encodeURIComponent(props.userId)}&backgroundColor=e3d2b4&inkColor=4a3526&paperColor=f5ead6`
+  return (
+    props.avatar ||
+    `https://api.dicebear.com/10.x/notionists/svg?seed=${encodeURIComponent(props.userId)}&backgroundColor=e3d2b4&inkColor=4a3526&paperColor=f5ead6`
+  )
 })
 </script>

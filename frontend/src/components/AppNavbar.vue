@@ -73,7 +73,7 @@ type MobileNavigationDestination =
   | '/inbox'
   | '/movie-space'
   | '/movie-space?view=favorites'
-  | '/movie-space?view=settings'
+  | '/account-settings'
   | '/account/enforcement-notices'
 
 const primaryMobileNavigationItems = [
@@ -99,9 +99,7 @@ function isMobileDestinationCurrent(destination: MobileNavigationDestination) {
     return route.path === '/movie-space' && route.query.view === 'favorites'
   }
 
-  if (destination === '/movie-space?view=settings') {
-    return route.path === '/movie-space' && route.query.view === 'settings'
-  }
+  if (destination === '/account-settings') return route.path === '/account-settings'
 
   return route.path === destination
 }
@@ -847,7 +845,7 @@ watch(isMenuOpen, (isOpen) => {
                   我的電影空間
                 </RouterLink>
                 <RouterLink
-                  to="/movie-space?view=settings"
+                  to="/account-settings"
                   class="mt-1 block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
                   role="menuitem"
                   @click="closeUserMenu()"
@@ -1029,12 +1027,10 @@ watch(isMenuOpen, (isOpen) => {
               我的電影空間
             </a>
           </RouterLink>
-          <RouterLink v-slot="{ href, navigate }" to="/movie-space?view=settings" custom>
+          <RouterLink v-slot="{ href, navigate }" to="/account-settings" custom>
             <a
               :href="href"
-              :aria-current="
-                isMobileDestinationCurrent('/movie-space?view=settings') ? 'page' : undefined
-              "
+              :aria-current="isMobileDestinationCurrent('/account-settings') ? 'page' : undefined"
               class="mt-1 block min-h-11 rounded-md px-4 py-3 font-medium text-foreground transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               @click="handleMobileAccountNavigation($event, navigate)"
             >

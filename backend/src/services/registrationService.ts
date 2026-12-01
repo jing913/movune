@@ -38,6 +38,7 @@ type ClaimWrite = Readonly<{
 type UserWrite = Readonly<{
   _id: Types.ObjectId
   account: string
+  displayName: string
   email: string
   password: string
 }>
@@ -127,6 +128,7 @@ export const createRegistrationService = (dependencies: RegistrationServiceDepen
       const user = createUserDocument({
         _id: userId,
         account: username.representation,
+        displayName: username.representation,
         email: email.representation,
         password,
       })

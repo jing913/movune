@@ -21,6 +21,7 @@ import {
 import { createFrontendApplicationUrl } from '../configs/frontendConfiguration.js'
 import { RegistrationConflictError, registerUser } from '../services/registrationService.js'
 import { IdentifierPolicyError } from '../utils/identifierPolicy.js'
+import { resolveLoginOwner } from '../services/loginIdentityService.js'
 
 export const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000
 export const FORGOT_PASSWORD_MESSAGE = '如果此 Email 已註冊，我們會寄送密碼重設連結。'
@@ -32,11 +33,16 @@ const registerSchema = yup.object({
   password: yup.string().required().min(8),
 })
 
-const loginSchema = yup.object({
-  email: yup.string().required().email(),
-  password: yup.string().required(),
-  rememberMe: yup.boolean().default(false),
-})
+const loginSchema = yup
+  .object({
+    identifier: yup.string().max(254),
+    email: yup.string().email(),
+    password: yup.string().required(),
+    rememberMe: yup.boolean().default(false),
+  })
+  .test('identifier-required', 'identifier is required', (value) =>
+    Boolean(value.identifier || value.email),
+  )
 
 const forgotPasswordSchema = yup.object({
   email: yup.string().required().email(),
@@ -78,13 +84,19 @@ export const login = async (req: Request, res: Response) => {
     stripUnknown: true,
   })
 
-  const { email, password, rememberMe } = parsedBody
-
-  const user = await User.findOne({ email }).select('+password')
+  const { password, rememberMe } = parsedBody
+  const identifier = parsedBody.identifier ?? parsedBody.email!
+  let ownerUserId
+  try {
+    ownerUserId = await resolveLoginOwner(identifier)
+  } catch (error) {
+    if (!(error instanceof IdentifierPolicyError)) throw error
+  }
+  const user = ownerUserId ? await User.findById(ownerUserId).select('+password') : null
 
   if (!user) {
     res.status(StatusCodes.UNAUTHORIZED).json({
-      message: 'Invalid email or password',
+      message: 'Invalid identifier or password',
     })
 
     return
@@ -93,7 +105,7 @@ export const login = async (req: Request, res: Response) => {
 
   if (!isPasswordValid) {
     res.status(StatusCodes.UNAUTHORIZED).json({
-      message: 'Invalid email or password',
+      message: 'Invalid identifier or password',
     })
 
     return

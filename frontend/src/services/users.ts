@@ -11,6 +11,7 @@ export interface PublicUser {
 }
 
 export interface User extends PublicUser {
+  email: string
   capabilities: {
     manageAnnouncements: boolean
     viewMembers: boolean
@@ -162,6 +163,49 @@ export async function updateProfile(
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   return response.data.user
+}
+
+export async function changePassword(
+  input: { currentPassword: string; newPassword: string; passwordConfirmation: string },
+  accessToken: string,
+) {
+  return (
+    await api.post<{ message: string }>('/api/users/me/password', input, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+  ).data.message
+}
+
+export async function requestEmailChange(
+  input: { currentPassword: string; newEmail: string },
+  accessToken: string,
+) {
+  return (
+    await api.post<{ message: string }>('/api/users/me/email-change', input, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+  ).data.message
+}
+
+export async function verifyEmailChange(token: string) {
+  return (await api.post<{ message: string }>('/api/users/email-change/verify', { token })).data
+    .message
+}
+
+export async function uploadAvatar(file: File, accessToken: string) {
+  return (
+    await api.post<UserResponse>('/api/users/me/avatar', file, {
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': file.type },
+    })
+  ).data.user
+}
+
+export async function restoreDefaultAvatar(accessToken: string) {
+  return (
+    await api.delete<UserResponse>('/api/users/me/avatar', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+  ).data.user
 }
 
 export async function getMovieSpace(userId: string, accessToken: string) {

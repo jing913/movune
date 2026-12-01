@@ -106,12 +106,13 @@ export const useUserStore = defineStore('user', () => {
     return restoreAuth()
   }
 
-  async function login(email: string, password: string, rememberMe = false) {
+  async function login(identifier: string, password: string, rememberMe = false) {
     authInitializationVersion += 1
     await withUncommittedAuthIdentity(() =>
       authIdentity.login(
         async () =>
-          (await api.post('/api/auth/login', { email, password, rememberMe })).data.accessToken,
+          (await api.post('/api/auth/login', { identifier, password, rememberMe })).data
+            .accessToken,
         getAuthenticatedUserWithUncommittedToken<User>,
       ),
     )

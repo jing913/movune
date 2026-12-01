@@ -7,6 +7,7 @@ export interface IUser {
   email: string
   password: string
   avatar?: string
+  avatarPublicId?: string
   bio?: string
   favoritesPublic?: boolean
   messageRequestPreference?: 'all_members' | 'followed_members'
@@ -39,6 +40,10 @@ const userSchema = new Schema<IUser>(
     },
     avatar: {
       type: String,
+    },
+    avatarPublicId: {
+      type: String,
+      select: false,
     },
     bio: {
       type: String,
