@@ -15,4 +15,5 @@ app.use(router)
 
 const userStore = useUserStore()
 
-void Promise.all([userStore.restoreAuth(), router.isReady()]).then(() => app.mount('#app'))
+void userStore.restoreAuth()
+app.mount('#app')

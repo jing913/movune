@@ -230,6 +230,16 @@ router.beforeEach(async (to) => {
     await userStore.restoreAuth()
   }
 
+  if (to.meta.requiresAuth && userStore.authInitializationStatus === 'error') {
+    return {
+      path: '/',
+      query: {
+        startup: 'unavailable',
+        redirect: to.fullPath,
+      },
+    }
+  }
+
   if (to.meta.requiresAuth && !userStore.isLoggedIn) {
     return {
       path: '/',

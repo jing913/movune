@@ -1,9 +1,11 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
+import axios from 'axios'
 import api, {
   beginAuthIdentityTransition,
   configureApiAuth,
   getAuthenticatedUserWithUncommittedToken,
+  refreshAccessToken,
   withUncommittedAuthIdentity,
 } from '@/services/api'
 import { updateProfile as updateProfileRequest, type User } from '@/services/users'
@@ -17,6 +19,8 @@ interface ApiMessageResponse {
   message: string
 }
 
+export type AuthInitializationStatus = 'loading' | 'authenticated' | 'anonymous' | 'error'
+
 export const useUserStore = defineStore('user', () => {
   const authIdentity = createAuthenticatedIdentityState<User>({
     connect: connectRealtime,
@@ -25,7 +29,10 @@ export const useUserStore = defineStore('user', () => {
   const { currentUser, accessToken } = authIdentity
   // 登入狀態確認
   const isAuthLoading = ref(true)
+  const authInitializationStatus = ref<AuthInitializationStatus>('loading')
+  const authInitializationError = ref<'timeout' | 'network' | null>(null)
   let restoreAuthPromise: Promise<void> | null = null
+  let authInitializationVersion = 0
 
   configureApiAuth({
     getAccessToken: () => accessToken.value,
@@ -40,31 +47,50 @@ export const useUserStore = defineStore('user', () => {
   // 設定使用者
   function setUser(user: User) {
     currentUser.value = user
+    authInitializationStatus.value = 'authenticated'
+    authInitializationError.value = null
   }
 
   // 登出
   async function logout() {
+    authInitializationVersion += 1
     await logoutAuthenticatedIdentity(beginAuthIdentityTransition, authIdentity, async () =>
       api.post('/api/auth/logout'),
     )
+    isAuthLoading.value = false
+    authInitializationStatus.value = 'anonymous'
+    authInitializationError.value = null
   }
 
   async function restoreAuth() {
     if (!isAuthLoading.value) return
     if (restoreAuthPromise) return restoreAuthPromise
 
+    const initializationVersion = ++authInitializationVersion
     restoreAuthPromise = (async () => {
       try {
         await withUncommittedAuthIdentity(() =>
-          authIdentity.login(
-            async () => (await api.post('/api/auth/refresh')).data.accessToken,
-            getAuthenticatedUserWithUncommittedToken<User>,
-          ),
+          authIdentity.login(refreshAccessToken, getAuthenticatedUserWithUncommittedToken<User>),
         )
-      } catch {
+        if (initializationVersion !== authInitializationVersion) return
+        authInitializationStatus.value = 'authenticated'
+        authInitializationError.value = null
+      } catch (error) {
+        if (initializationVersion !== authInitializationVersion) return
         authIdentity.clear()
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          authInitializationStatus.value = 'anonymous'
+          authInitializationError.value = null
+        } else {
+          authInitializationStatus.value = 'error'
+          authInitializationError.value =
+            axios.isAxiosError(error) &&
+            (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
+              ? 'timeout'
+              : 'network'
+        }
       } finally {
-        isAuthLoading.value = false
+        if (initializationVersion === authInitializationVersion) isAuthLoading.value = false
         restoreAuthPromise = null
       }
     })()
@@ -72,7 +98,16 @@ export const useUserStore = defineStore('user', () => {
     return restoreAuthPromise
   }
 
+  async function retryAuthRestore() {
+    if (restoreAuthPromise) return restoreAuthPromise
+    isAuthLoading.value = true
+    authInitializationStatus.value = 'loading'
+    authInitializationError.value = null
+    return restoreAuth()
+  }
+
   async function login(email: string, password: string, rememberMe = false) {
+    authInitializationVersion += 1
     await withUncommittedAuthIdentity(() =>
       authIdentity.login(
         async () =>
@@ -80,6 +115,9 @@ export const useUserStore = defineStore('user', () => {
         getAuthenticatedUserWithUncommittedToken<User>,
       ),
     )
+    isAuthLoading.value = false
+    authInitializationStatus.value = 'authenticated'
+    authInitializationError.value = null
   }
 
   async function register(account: string, email: string, password: string) {
@@ -117,7 +155,10 @@ export const useUserStore = defineStore('user', () => {
     setUser,
     logout,
     isAuthLoading,
+    authInitializationStatus,
+    authInitializationError,
     restoreAuth,
+    retryAuthRestore,
     login,
     register,
     forgotPassword,

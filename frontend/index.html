@@ -2,6 +2,7 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -10,9 +11,46 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Movune</title>
+    <style>
+      .initial-startup-shell {
+        display: grid;
+        min-height: 100svh;
+        place-items: center;
+        background: #080706;
+        color: #f0e7d8;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      .initial-startup-shell__mark {
+        display: grid;
+        width: 3rem;
+        height: 3rem;
+        margin: 0 auto 0.75rem;
+        place-items: center;
+        border: 1px solid #4a4037;
+        border-radius: 0.5rem;
+        color: #c8925b;
+        font-family: Georgia, serif;
+        font-size: 1.75rem;
+        font-weight: 700;
+      }
+      .initial-startup-shell__status {
+        margin-top: 1rem;
+        color: #b9aa9a;
+        font-size: 0.875rem;
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main class="initial-startup-shell" aria-live="polite" aria-busy="true">
+        <div role="status">
+          <span class="initial-startup-shell__mark" aria-hidden="true">M</span>
+          <strong>Movune</strong>
+          <p class="initial-startup-shell__status">正在啟動…</p>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

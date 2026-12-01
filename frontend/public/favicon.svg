@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Movune">
+  <rect width="64" height="64" rx="14" fill="#080706"/>
+  <path d="M15 47V17h8l9 16 9-16h8v30h-7V29L34 43h-4l-8-14v18z" fill="#f0e7d8"/>
+  <circle cx="50" cy="14" r="4" fill="#c8925b"/>
+</svg>

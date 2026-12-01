@@ -12,12 +12,20 @@ type RetriableRequestConfig = InternalAxiosRequestConfig & {
 
 const baseURL = import.meta.env.VITE_API_BASE_URL
 
+export const API_REQUEST_TIMEOUT_MS = 20_000
+export const AUTH_REFRESH_TIMEOUT_MS = 45_000
+
 const api = axios.create({
   baseURL,
   withCredentials: true,
+  timeout: API_REQUEST_TIMEOUT_MS,
 })
 
-const refreshClient = axios.create({ baseURL, withCredentials: true })
+export const authClient = axios.create({
+  baseURL,
+  withCredentials: true,
+  timeout: AUTH_REFRESH_TIMEOUT_MS,
+})
 let authSessionBridge: AuthSessionBridge | null = null
 let refreshPromise: Promise<string> | null = null
 const authTransitionBoundary = createAuthCredentialTransitionBoundary((token) =>
@@ -40,7 +48,7 @@ export async function withUncommittedAuthIdentity<T>(operation: () => Promise<T>
 }
 
 const requestRefreshedAccessToken = async () => {
-  refreshPromise ??= refreshClient
+  refreshPromise ??= authClient
     .post<{ accessToken: string }>('/api/auth/refresh')
     .then((response) => response.data.accessToken)
     .finally(() => {
@@ -56,9 +64,10 @@ export async function refreshAccessToken() {
 export const refreshRealtimeAccessToken = requestRefreshedAccessToken
 
 export const getAuthenticatedUserWithUncommittedToken = <User>(accessToken: string) =>
-  refreshClient
+  authClient
     .get<{ user: User }>('/api/users/me', {
       headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: API_REQUEST_TIMEOUT_MS,
     })
     .then((response) => response.data.user)
 

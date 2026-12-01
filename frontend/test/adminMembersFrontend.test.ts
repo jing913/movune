@@ -162,11 +162,11 @@ describe('Admin Members frontend slice', () => {
     assert.match(defaultLayout, /<AppNavbar/)
     assert.match(defaultLayout, /<AppFooter/)
     assert.match(app, /route\.meta\.layout === 'admin'/)
-    assert.match(app, /<RouterView v-if="usesAdminLayout"/)
+    assert.match(app, /<RouterView v-else-if="usesAdminLayout"/)
     assert.match(app, /<DefaultLayout v-else/)
     assert.doesNotMatch(app, /AppNavbar|AppFooter/)
     assert.match(router, /meta: \{ layout: 'admin', requiresAuth: true \}/)
-    assert.match(main, /router\.isReady\(\)/)
+    assert.match(main, /void userStore\.restoreAuth\(\)[\s\S]*app\.mount\('#app'\)/)
     assert.doesNotMatch(adminLayout, /AppNavbar|AppFooter/)
   })
 
