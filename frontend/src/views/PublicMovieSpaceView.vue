@@ -12,7 +12,10 @@ import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const userStore = useUserStore()
-const userId = computed(() => String(route.params.id ?? ''))
+const isOwnerView = computed(() => route.name === 'my-movie-space')
+const userId = computed(() =>
+  isOwnerView.value ? (userStore.currentUser?._id ?? '') : String(route.params.id ?? ''),
+)
 const favoriteMovies = ref<Movie[]>([])
 const favoriteMoviesLoading = ref(false)
 const favoriteMoviesError = ref(false)
@@ -95,6 +98,7 @@ watch(
             class="shrink-0"
             :account="profile.account"
             :user-id="profile._id"
+            :avatar="profile.avatar"
             size="large"
           />
           <div class="min-w-0 flex-1">
@@ -106,7 +110,28 @@ watch(
             <h1 class="mt-2 break-words text-3xl font-bold tracking-tight sm:text-4xl">
               {{ profile.displayName || profile.account }} 的電影空間
             </h1>
+            <div v-if="isOwnerView" class="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              <RouterLink
+                to="/movie-space?view=favorites"
+                class="inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-foreground underline-offset-4 hover:text-accent-caramel hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                管理我的收藏 →
+              </RouterLink>
+              <RouterLink
+                to="/movie-space?view=collections"
+                class="inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-foreground underline-offset-4 hover:text-accent-caramel hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                管理收藏清單 →
+              </RouterLink>
+              <RouterLink
+                to="/account-settings"
+                class="inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-foreground underline-offset-4 hover:text-accent-caramel hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                編輯個人資料 →
+              </RouterLink>
+            </div>
             <RouterLink
+              v-else
               :to="{ name: 'public-movie-space', params: { id: userId } }"
               class="mt-3 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-foreground underline-offset-4 hover:text-accent-caramel hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >

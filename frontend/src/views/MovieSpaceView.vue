@@ -39,7 +39,13 @@ import type { FollowingPerson, UserSummary } from '@/services/users'
 import { useUserStore } from '@/stores/user'
 
 type MovieSpaceView =
-  'profile' | 'favorites' | 'collections' | 'following' | 'followers' | 'settings'
+  | 'profile'
+  | 'favorites'
+  | 'collections'
+  | 'following'
+  | 'followers'
+  | 'messaging-privacy'
+  | 'blocked-members'
 
 const route = useRoute()
 const router = useRouter()
@@ -63,16 +69,15 @@ const socialNavigationItems: NavigationItem[] = [
   { id: 'following', label: '我的關注', mobileLabel: '關注' },
   { id: 'followers', label: '我的粉絲', mobileLabel: '粉絲' },
 ]
-const settingsNavigationItem: NavigationItem = {
-  id: 'settings',
-  label: '帳號設定',
-  mobileLabel: '設定',
-}
+const privacyNavigationItems: NavigationItem[] = [
+  { id: 'messaging-privacy', label: '訊息與互動', mobileLabel: '訊息與互動' },
+  { id: 'blocked-members', label: '已封鎖的會員', mobileLabel: '已封鎖的會員' },
+]
 const navigationItems = [
   profileNavigationItem,
   ...movieSpaceNavigationItems,
   ...socialNavigationItems,
-  settingsNavigationItem,
+  ...privacyNavigationItems,
 ]
 const validViews = new Set(navigationItems.map((item) => item.id))
 const initialView = String(route.query.view ?? 'profile') as MovieSpaceView
@@ -87,11 +92,6 @@ const visibilityMessage = ref('')
 const publishFavoritesDialogOpen = ref(false)
 const pendingUserId = ref<string | null>(null)
 const networkActionError = ref('')
-const displayNameInput = ref('')
-const bioInput = ref('')
-const profileSaving = ref(false)
-const profileMessage = ref('')
-const profileError = ref('')
 const collectionDialogOpen = ref(false)
 const collectionSaving = ref(false)
 const collectionMutationError = ref('')
@@ -205,15 +205,6 @@ watch(
       ?.scrollIntoView({ block: 'nearest', inline: 'center' })
   },
   { immediate: true, flush: 'post' },
-)
-
-watch(
-  () => userStore.currentUser,
-  (user) => {
-    displayNameInput.value = user?.displayName?.trim() || user?.account || ''
-    bioInput.value = user?.bio ?? ''
-  },
-  { immediate: true },
 )
 
 watch(
@@ -368,31 +359,6 @@ async function toggleFollow(person: UserSummary) {
     pendingUserId.value = null
   }
 }
-
-async function saveProfile() {
-  profileMessage.value = ''
-  profileError.value = ''
-  const displayName = displayNameInput.value.trim()
-  const bio = bioInput.value.trim()
-  if (displayName.length < 2 || displayName.length > 40) {
-    profileError.value = '顯示名稱需要 2–40 個字元。'
-    return
-  }
-  if (bio.length > 160) {
-    profileError.value = '個人簡介最多 160 個字元。'
-    return
-  }
-
-  profileSaving.value = true
-  try {
-    await userStore.updateProfile({ displayName, bio })
-    profileMessage.value = '個人資料已儲存。'
-  } catch {
-    profileError.value = '個人資料無法儲存，請稍後再試。'
-  } finally {
-    profileSaving.value = false
-  }
-}
 </script>
 
 <template>
@@ -427,6 +393,18 @@ async function saveProfile() {
         >
           {{ item.label }}
         </button>
+        <RouterLink
+          to="/account-settings"
+          class="flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-semibold text-muted-foreground transition"
+        >
+          帳號設定
+        </RouterLink>
+        <RouterLink
+          to="/account/violations"
+          class="flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-semibold text-muted-foreground transition"
+        >
+          違規紀錄
+        </RouterLink>
       </div>
     </nav>
 
@@ -439,6 +417,7 @@ async function saveProfile() {
             v-if="userStore.currentUser"
             :account="userStore.currentUser.account"
             :user-id="userStore.currentUser._id"
+            :avatar="userStore.currentUser.avatar"
           />
           <div class="min-w-0">
             <p
@@ -507,19 +486,40 @@ async function saveProfile() {
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            class="mt-5 flex min-h-11 w-full items-center rounded-md border-l-2 px-3 text-left text-sm font-semibold transition"
-            :class="
-              activeView === settingsNavigationItem.id
-                ? 'border-accent-caramel bg-accent-caramel-soft text-foreground'
-                : 'border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground'
-            "
-            :aria-current="activeView === settingsNavigationItem.id ? 'page' : undefined"
-            @click="selectView(settingsNavigationItem.id)"
+          <div class="mt-5">
+            <p class="px-3 text-[0.68rem] font-bold tracking-[0.14em] text-accent-caramel/85">
+              隱私與安全
+            </p>
+            <div class="mt-2 grid gap-1">
+              <button
+                v-for="item in privacyNavigationItems"
+                :key="item.id"
+                type="button"
+                class="flex min-h-11 w-full items-center rounded-md border-l-2 pl-7 pr-3 text-left text-sm font-semibold transition"
+                :class="
+                  activeView === item.id
+                    ? 'border-accent-caramel bg-accent-caramel-soft text-foreground'
+                    : 'border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground'
+                "
+                :aria-current="activeView === item.id ? 'page' : undefined"
+                @click="selectView(item.id)"
+              >
+                {{ item.label }}
+              </button>
+            </div>
+          </div>
+          <RouterLink
+            to="/account-settings"
+            class="mt-5 flex min-h-11 w-full items-center rounded-md border-l-2 border-transparent px-3 text-left text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
           >
-            {{ settingsNavigationItem.label }}
-          </button>
+            帳號設定
+          </RouterLink>
+          <RouterLink
+            to="/account/violations"
+            class="mt-1 flex min-h-11 w-full items-center rounded-md border-l-2 border-transparent px-3 text-left text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+          >
+            違規紀錄
+          </RouterLink>
         </nav>
       </aside>
 
@@ -535,9 +535,10 @@ async function saveProfile() {
                 class="shrink-0"
                 :account="userStore.currentUser.account"
                 :user-id="userStore.currentUser._id"
+                :avatar="userStore.currentUser.avatar"
                 size="large"
               />
-              <div class="min-w-0">
+              <div class="min-w-0 flex-1">
                 <p
                   class="font-display-en text-xs font-semibold uppercase tracking-[0.16em] text-accent-caramel"
                 >
@@ -550,6 +551,12 @@ async function saveProfile() {
                 <p class="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">
                   {{ userStore.currentUser?.bio || '尚未填寫個人簡介。' }}
                 </p>
+                <RouterLink
+                  to="/account-settings"
+                  class="mt-3 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-foreground underline-offset-4 hover:text-accent-caramel hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  編輯個人資料 →
+                </RouterLink>
               </div>
             </div>
           </section>
@@ -1069,73 +1076,15 @@ async function saveProfile() {
           </ul>
         </section>
 
-        <template v-else>
-          <header class="mb-5">
-            <p
-              class="font-display-en text-xs font-semibold uppercase tracking-[0.16em] text-accent-caramel"
-            >
-              Account Settings
-            </p>
-            <h2 id="settings-heading" class="mt-1 text-3xl font-bold">帳號設定</h2>
-            <p class="mt-2 text-sm leading-6 text-muted-foreground">
-              修改公開顯示名稱與個人簡介。登入帳號 @{{ userStore.currentUser?.account }} 不會變更。
-            </p>
-          </header>
-          <section
-            class="w-full rounded-xl border border-border bg-card p-5 shadow-[0_12px_36px_rgba(72,17,34,0.05)] sm:p-8"
-            aria-labelledby="settings-heading"
-          >
-            <form class="grid gap-5" @submit.prevent="saveProfile">
-              <label class="grid gap-2 font-semibold"
-                >顯示名稱
-                <input
-                  v-model="displayNameInput"
-                  type="text"
-                  minlength="2"
-                  maxlength="40"
-                  required
-                  class="min-h-11 rounded-md border border-control bg-card px-4 font-normal focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-                  aria-describedby="display-name-help"
-                />
-                <span id="display-name-help" class="text-xs font-normal text-muted-foreground"
-                  >2–40 個字元；這不是登入帳號。</span
-                >
-              </label>
-              <label class="grid gap-2 font-semibold"
-                >個人簡介
-                <textarea
-                  v-model="bioInput"
-                  maxlength="160"
-                  rows="5"
-                  class="resize-y rounded-md border border-control bg-card px-4 py-3 font-normal focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-                  aria-describedby="bio-count"
-                ></textarea>
-                <span id="bio-count" class="text-right text-xs font-normal text-muted-foreground"
-                  >{{ bioInput.length }} / 160</span
-                >
-              </label>
-              <p v-if="profileError" class="text-sm text-destructive" role="alert">
-                {{ profileError }}
-              </p>
-              <p
-                v-if="profileMessage"
-                class="text-sm text-emerald-400"
-                role="status"
-                aria-live="polite"
-              >
-                {{ profileMessage }}
-              </p>
-              <button
-                type="submit"
-                class="min-h-11 justify-self-start rounded-md bg-primary-cta px-6 font-semibold text-primary-foreground hover:bg-primary-cta-hover active:bg-primary-cta-pressed disabled:cursor-wait disabled:opacity-60"
-                :disabled="profileSaving"
-                :aria-busy="profileSaving"
-              >
-                {{ profileSaving ? '儲存中…' : '儲存變更' }}
-              </button>
-            </form>
-          </section>
-        </template>
+        <MessagingPrivacySection
+          v-else-if="activeView === 'messaging-privacy'"
+          ref="messagingPrivacySection"
+        />
+
+        <BlockedMembersSection
+          v-else-if="activeView === 'blocked-members'"
+          ref="blockedMembersSection"
+        />
       </main>
     </div>
     <CollectionFormDialog

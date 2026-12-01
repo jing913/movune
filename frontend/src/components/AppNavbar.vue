@@ -27,6 +27,7 @@ const hasAdminConsoleAccess = computed(
     userStore.currentUser?.capabilities.viewMembers === true ||
     userStore.currentUser?.capabilities.manageAnnouncements === true,
 )
+// /account/enforcement-notices remains a router-only compatibility redirect; it is no longer a menu item.
 const emit = defineEmits<{
   'open-login': [opener?: HTMLElement]
 }>()
@@ -72,9 +73,8 @@ type MobileNavigationDestination =
   | '/encounter'
   | '/inbox'
   | '/movie-space'
-  | '/movie-space?view=favorites'
+  | '/my-movie-space'
   | '/account-settings'
-  | '/account/enforcement-notices'
 
 const primaryMobileNavigationItems = [
   { to: '/', label: '首頁' },
@@ -95,9 +95,7 @@ function isMobileDestinationCurrent(destination: MobileNavigationDestination) {
     return route.path === '/movie-space' && (!route.query.view || route.query.view === 'profile')
   }
 
-  if (destination === '/movie-space?view=favorites') {
-    return route.path === '/movie-space' && route.query.view === 'favorites'
-  }
+  if (destination === '/my-movie-space') return route.path === '/my-movie-space'
 
   if (destination === '/account-settings') return route.path === '/account-settings'
 
@@ -744,6 +742,14 @@ watch(isMenuOpen, (isOpen) => {
 
           <InboxNavLink v-if="!userStore.isAuthLoading && userStore.currentUser" />
 
+          <RouterLink
+            v-if="!userStore.isAuthLoading && userStore.currentUser && hasAdminConsoleAccess"
+            to="/admin"
+            class="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface-raised hover:text-foreground lg:flex"
+          >
+            管理員後台
+          </RouterLink>
+
           <div ref="userMenuContainer" class="relative min-w-0 shrink-0">
             <div
               v-if="userStore.isAuthLoading"
@@ -783,6 +789,7 @@ watch(isMenuOpen, (isOpen) => {
                 <UserAvatar
                   :account="userStore.currentUser.account"
                   :user-id="userStore.currentUser._id"
+                  :avatar="userStore.currentUser.avatar"
                 />
               </button>
 
@@ -801,6 +808,7 @@ watch(isMenuOpen, (isOpen) => {
                 <UserAvatar
                   :account="userStore.currentUser.account"
                   :user-id="userStore.currentUser._id"
+                  :avatar="userStore.currentUser.avatar"
                 />
                 <span>{{
                   userStore.currentUser.displayName || userStore.currentUser.account
@@ -837,7 +845,7 @@ watch(isMenuOpen, (isOpen) => {
                   會員中心
                 </RouterLink>
                 <RouterLink
-                  to="/movie-space?view=favorites"
+                  to="/my-movie-space"
                   class="mt-1 block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
                   role="menuitem"
                   @click="closeUserMenu()"
@@ -851,23 +859,6 @@ watch(isMenuOpen, (isOpen) => {
                   @click="closeUserMenu()"
                 >
                   帳號設定
-                </RouterLink>
-                <RouterLink
-                  to="/account/enforcement-notices"
-                  class="mt-1 block rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
-                  role="menuitem"
-                  @click="closeUserMenu()"
-                >
-                  正式警告紀錄
-                </RouterLink>
-                <RouterLink
-                  v-if="hasAdminConsoleAccess"
-                  to="/admin"
-                  class="mt-1 block border-y border-border rounded-md px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
-                  role="menuitem"
-                  @click="closeUserMenu()"
-                >
-                  管理員後台
                 </RouterLink>
                 <button
                   type="button"
@@ -996,6 +987,7 @@ watch(isMenuOpen, (isOpen) => {
           <UserAvatar
             :account="userStore.currentUser.account"
             :user-id="userStore.currentUser._id"
+            :avatar="userStore.currentUser.avatar"
             size="large"
           />
           <p class="mt-3 text-lg font-semibold text-foreground">
@@ -1015,12 +1007,10 @@ watch(isMenuOpen, (isOpen) => {
               會員中心
             </a>
           </RouterLink>
-          <RouterLink v-slot="{ href, navigate }" to="/movie-space?view=favorites" custom>
+          <RouterLink v-slot="{ href, navigate }" to="/my-movie-space" custom>
             <a
               :href="href"
-              :aria-current="
-                isMobileDestinationCurrent('/movie-space?view=favorites') ? 'page' : undefined
-              "
+              :aria-current="isMobileDestinationCurrent('/my-movie-space') ? 'page' : undefined"
               class="mt-1 block min-h-11 rounded-md px-4 py-3 font-medium text-foreground transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               @click="handleMobileAccountNavigation($event, navigate)"
             >
@@ -1035,18 +1025,6 @@ watch(isMenuOpen, (isOpen) => {
               @click="handleMobileAccountNavigation($event, navigate)"
             >
               帳號設定
-            </a>
-          </RouterLink>
-          <RouterLink v-slot="{ href, navigate }" to="/account/enforcement-notices" custom>
-            <a
-              :href="href"
-              :aria-current="
-                isMobileDestinationCurrent('/account/enforcement-notices') ? 'page' : undefined
-              "
-              class="mt-1 block min-h-11 rounded-md px-4 py-3 font-medium text-foreground transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              @click="handleMobileAccountNavigation($event, navigate)"
-            >
-              正式警告紀錄
             </a>
           </RouterLink>
         </nav>

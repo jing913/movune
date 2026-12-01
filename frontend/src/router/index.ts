@@ -76,6 +76,14 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/my-movie-space',
+    name: 'my-movie-space',
+    component: PublicMovieSpaceView,
+    meta: {
+      requiresAuth: true,
+    },
+  },
+  {
     path: '/people',
     name: 'people',
     component: ExplorePeopleView,
@@ -113,6 +121,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/account/enforcement-notices',
     name: 'enforcement-notices',
+    redirect: { name: 'violation-records' },
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/account/violations',
+    name: 'violation-records',
     component: EnforcementNoticesView,
     meta: { requiresAuth: true },
   },
