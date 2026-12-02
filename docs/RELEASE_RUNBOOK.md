@@ -24,9 +24,9 @@ Render Auto Deploy remains off. A CI result, Git push, or merge is not authoriza
 | Start command | `npm start` | unchanged |
 | Runtime / region | Node / Singapore | unchanged |
 | Auto Deploy | off | off |
-| Known-good backend | commit `38d6415bbf94d188334f854282d5d439dc082951`, deploy `dep-dblipsbncjis73dvsv60` | record a new public SHA only after release |
+| Known-good backend | commit `ec60acb982f92abb5320c25f6f85b3ba71c2fb0a`, deploy `dep-dc3ruu6q1p3s73c5d4c0` | record a new public SHA only after release |
 
-Current public `main` is `c2979fdbb3f4c2bdd8376ed789129532cac318bd`. The live backend SHA is deliberately different from public branch head. The isolated candidate is not yet a remote release source.
+The Phase 12 isolated candidate is prepared from public baseline `ec60acb982f92abb5320c25f6f85b3ba71c2fb0a` and is not a remote release source until its exact reviewed public commit is pushed.
 
 ## Environment contract
 
@@ -35,11 +35,11 @@ Only variable names and behavior are recorded here. Values remain in Render and 
 | Classification | Names | RC behavior |
 | --- | --- | --- |
 | Startup-required | `DB_URL`, `JWT_SECRET`, `FRONTEND_APP_URL`, `FRONTEND_ORIGIN` | Missing values stop startup. The app URL must end in `/`; the origin must contain only the matching HTTP(S) origin. |
-| Production-required | `NODE_ENV`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | `NODE_ENV=production` enables Production behavior. In Production, every SMTP field is required and its port/secure forms are validated. |
-| Feature-required | `TMDB_READ_ACCESS_TOKEN` | The server can start without it, but TMDB-backed routes return a safe unavailable response. A Production release must retain it. |
+| Production-required | `NODE_ENV`, `EMAIL_PROVIDER`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | `NODE_ENV=production` enables Production behavior. Email startup requires `EMAIL_PROVIDER=brevo`, the Brevo key, the approved sender, and Reply-To identity. |
+| Feature-required | `TMDB_READ_ACCESS_TOKEN`, `AVATAR_PROVIDER_MODE`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | TMDB-backed routes fail safely without the TMDB token. Custom avatar upload requires the complete Cloudinary contract; other account functions remain available when it is absent. |
 | Platform-provided | `PORT` | Render supplies the listening port; local fallback is `3000`. |
 
-The current Render service exposes every application-managed name above. No linked environment group or existing secret file was observed. `PORT` is platform-managed. The RC adds no additional Socket.IO variable; realtime uses the same HTTP server and `FRONTEND_ORIGIN` CORS boundary.
+No linked environment group is used. `PORT` is platform-managed. The RC adds no additional Socket.IO variable; realtime uses the same HTTP server and `FRONTEND_ORIGIN` CORS boundary. Legacy SMTP names remain temporarily available only as a rollback compatibility boundary and are not active in the Phase 12 candidate.
 
 The service commands match `backend/package.json`: `npm run build` compiles TypeScript and `npm start` runs `dist/server.js`. The package requires Node `>=24 <25` and npm `>=11`; Render supports resolving a bounded `package.json` engine range. Before release, verify the resolved build runtime in the deploy log. No environment values are changed as part of repository migration.
 
@@ -47,7 +47,7 @@ The service commands match `backend/package.json`: `npm run build` compiles Type
 
 Startup connects to `DB_URL` with Mongoose `autoIndex: false` and `autoCreate: false`; deployment commands do not invoke the migration runner. Gate C's current database/index work is closed by the accepted Phase 11 Batch 2 migration and recovery evidence: the bounded REV-02 DDL was applied once, independent reconciliation returned `NO_OP`, the verified recovery point remains preserved, and Production recovery completed. Evidence limitations remain explicit: `reversesDecisionId_1` preservation is supported by the allowlisted mutation scope, not a separate direct-name readback, and unauthorized-document safety is supported by the create-DDL-only runner scope rather than a full-database document comparison.
 
-Batch 3 does not reopen Gate C and does not authorize another database connection or migration. A material candidate change to declared schema, indexes, startup initialization, or migration invocation would invalidate this reuse and require a new evidence decision before release.
+Phase 12 adds only collection `emailchangeverifications` with exact indexes `user_1` (unique), `canonicalEmail_1` (unique), `tokenHash_1` (unique), and `expiresAt_1` (TTL 0). Startup still cannot create them automatically. The controlled release must establish write quiescence, produce and verify a fresh encrypted backup, inspect current metadata, create only missing approved objects, and read back exact definitions. Conflicts stop the release; no collection or index is dropped and no User backfill is performed.
 
 ## Selected release model
 
@@ -79,7 +79,7 @@ After migration, each later backend release starts from a reviewed public SHA an
 
 Stop on a wrong SHA, unexpected deployment, configuration drift, failed health check, authentication/CORS regression, database/index error, or material smoke failure. Do not combine rollback with unrelated configuration changes.
 
-The known-good application reference is deploy `dep-dblipsbncjis73dvsv60` at commit `38d6415bbf94d188334f854282d5d439dc082951`. Confirm that retained artifact is still available before release. If release acceptance fails and its database compatibility remains certain, use the separately authorized Render rollback to that exact deploy and record the new rollback deployment. If the artifact is unavailable or database compatibility is uncertain, stop for a separately reviewed recovery decision.
+The known-good application reference is deploy `dep-dc3ruu6q1p3s73c5d4c0` at commit `ec60acb982f92abb5320c25f6f85b3ba71c2fb0a`. Confirm that retained artifact is still available before release. If release acceptance fails and its database compatibility remains certain, use the authorized Render rollback to that exact deploy and record the new rollback deployment. If the artifact is unavailable or database compatibility is uncertain, stop for a separately reviewed recovery decision.
 
 Render rollback restores the selected deploy's build artifact and selected deploy configuration, but it does not reverse database writes or guarantee compatibility with indexes or data written by the failed release. If database compatibility is uncertain, keep traffic on the known-good application, stop, and execute the database recovery plan authorized by Gate C. A code rollback must not be represented as a database rollback.
 

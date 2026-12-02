@@ -4,8 +4,8 @@ This document records the reviewable source boundary for the Movune public portf
 
 ## Source boundary
 
-- Canonical private parent: `bf2f0c9f441e6b8e1899880a909ece5e45986e1f` plus the three accepted uncommitted migration corrections recorded by the Batch 3 candidate manifest
-- Public baseline used to prepare the isolated candidate: `c2979fdbb3f4c2bdd8376ed789129532cac318bd`
+- Canonical private Phase 12 candidate: `89ffb528a26b334451c4ad34e38c2c1423aec92c`
+- Public baseline used to prepare the isolated Phase 12 candidate: `ec60acb982f92abb5320c25f6f85b3ba71c2fb0a`
 - Combined REV-02 release baseline: `579be67aa7dab091ce68168026c886a7a1709b5a`
 - Candidate status at preparation: local and not deployed
 
@@ -22,6 +22,7 @@ Included:
 - safe environment examples containing names and local/placeholding values only;
 - reviewer-facing portfolio and architecture documentation;
 - the approved homepage atmosphere asset described below.
+- the code-authored Movune favicon used by the Phase 12 startup shell.
 
 Intentionally excluded:
 
@@ -47,10 +48,7 @@ The following source-snapshot assets remain excluded because redistribution prov
 - `frontend/src/assets/hero.png`
 - `frontend/src/assets/vite.svg`
 - `frontend/src/assets/vue.svg`
-- `frontend/public/favicon.svg`
 - `frontend/public/icons.svg`
-
-The favicon document reference was removed with the asset to avoid a broken request.
 
 ## Publication remediations
 
@@ -65,7 +63,7 @@ The favicon document reference was removed with the asset to avoid a broken requ
 
 The browser receives only `VITE_API_BASE_URL`; variables beginning with `VITE_` are public build-time configuration and must not contain secrets.
 
-Database credentials, JWT signing material, the TMDB token, and SMTP credentials remain server-side environment values. Real `.env` files are excluded. Public examples must never contain Production or private values.
+Database credentials, JWT signing material, the TMDB token, the Brevo API key, and Cloudinary credentials remain server-side environment values. Real `.env` files are excluded. Public examples contain placeholders only and must never contain Production or private values.
 
 The prepared Pages workflow obtains the public Production API origin from the non-secret repository variable `VITE_API_BASE_URL`. That remote variable is not configured during candidate preparation, so the workflow fails closed until a later authorized checkpoint supplies it. No backend secret, Render hook, or server credential is referenced by the workflows.
 

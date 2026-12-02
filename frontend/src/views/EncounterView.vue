@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  onBeforeMount,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  type CSSProperties,
-} from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'vue'
 import { ArrowRight, Dna, RefreshCw, Sparkles } from '@lucide/vue'
 import UserAvatar from '@/components/user/UserAvatar.vue'
 import {

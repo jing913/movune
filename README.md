@@ -123,8 +123,8 @@ Vite serves the frontend at `http://localhost:5173` by default.
 | Boundary                                    | Variables                                                                                                       |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Public browser configuration                | `VITE_API_BASE_URL`                                                                                             |
-| Backend application configuration           | `PORT`, `FRONTEND_APP_URL`, `FRONTEND_ORIGIN`, `NODE_ENV`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM` |
-| Server secrets or credential-bearing values | `TMDB_READ_ACCESS_TOKEN`, `DB_URL`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASS`                                      |
+| Backend application configuration           | `PORT`, `FRONTEND_APP_URL`, `FRONTEND_ORIGIN`, `NODE_ENV`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `AVATAR_PROVIDER_MODE`, `CLOUDINARY_CLOUD_NAME` |
+| Server secrets or credential-bearing values | `TMDB_READ_ACCESS_TOKEN`, `DB_URL`, `JWT_SECRET`, `BREVO_API_KEY`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`                                                        |
 
 `VITE_` values are bundled into browser code and must never contain secrets. Use only local or dedicated development credentials; do not use Production values.
 
