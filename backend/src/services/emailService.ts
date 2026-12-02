@@ -1,29 +1,15 @@
-import nodemailer, { type SendMailOptions } from 'nodemailer'
-
 export const OFFICIAL_EMAIL_SENDER = { name: 'Movune', address: 'movune.app@gmail.com' } as const
 export const OFFICIAL_EMAIL_SENDER_VALUE = 'Movune <movune.app@gmail.com>'
-export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
-export const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
-export const GMAIL_SEND_ENDPOINT = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send'
-export const GMAIL_API_TIMEOUTS = {
-  tokenRequest: 10_000,
-  sendRequest: 15_000,
-  accessTokenRefreshMargin: 60_000,
-} as const
+export const OFFICIAL_EMAIL_REPLY_TO = 'movune.app@gmail.com'
+export const BREVO_SEND_ENDPOINT = 'https://api.brevo.com/v3/smtp/email'
+export const BREVO_API_TIMEOUTS = { sendRequest: 15_000 } as const
 
-type EmailEnvironmentKey =
-  | 'EMAIL_PROVIDER'
-  | 'EMAIL_FROM'
-  | 'GMAIL_CLIENT_ID'
-  | 'GMAIL_CLIENT_SECRET'
-  | 'GMAIL_REFRESH_TOKEN'
+type EmailEnvironmentKey = 'EMAIL_PROVIDER' | 'EMAIL_FROM' | 'EMAIL_REPLY_TO' | 'BREVO_API_KEY'
 type EmailEnvironment = Partial<Record<EmailEnvironmentKey | 'NODE_ENV', string>>
 
 export type EmailFailureCategory =
   | 'configuration_missing'
   | 'configuration_invalid'
-  | 'oauth_client_authentication'
-  | 'refresh_token_invalid'
   | 'authorization'
   | 'insufficient_scope'
   | 'quota'
@@ -82,24 +68,26 @@ const requiredValue = (environment: EmailEnvironment, key: EmailEnvironmentKey) 
   return value
 }
 
-export interface GmailApiConfiguration {
-  clientId: string
-  clientSecret: string
-  refreshToken: string
+export interface BrevoConfiguration {
+  apiKey: string
+  replyTo: string
 }
 
 export const resolveEmailConfiguration = (
   environment: EmailEnvironment = process.env,
-): GmailApiConfiguration => {
+): BrevoConfiguration => {
   const provider = requiredValue(environment, 'EMAIL_PROVIDER')
   const from = requiredValue(environment, 'EMAIL_FROM')
-  const clientId = requiredValue(environment, 'GMAIL_CLIENT_ID')
-  const clientSecret = requiredValue(environment, 'GMAIL_CLIENT_SECRET')
-  const refreshToken = requiredValue(environment, 'GMAIL_REFRESH_TOKEN')
-  if (provider !== 'gmail_api' || from !== OFFICIAL_EMAIL_SENDER_VALUE) {
+  const replyTo = requiredValue(environment, 'EMAIL_REPLY_TO')
+  const apiKey = requiredValue(environment, 'BREVO_API_KEY')
+  if (
+    provider !== 'brevo' ||
+    from !== OFFICIAL_EMAIL_SENDER_VALUE ||
+    replyTo !== OFFICIAL_EMAIL_REPLY_TO
+  ) {
     throw configurationError('configuration_invalid')
   }
-  return { clientId, clientSecret, refreshToken }
+  return { apiKey, replyTo }
 }
 
 export const validateEmailConfiguration = (environment: EmailEnvironment = process.env) => {
@@ -111,7 +99,7 @@ export const validateEmailConfiguration = (environment: EmailEnvironment = proce
       error.category === 'configuration_missing' &&
       environment.NODE_ENV !== 'production'
     ) {
-      console.warn('[DEV ONLY] Gmail API configuration is incomplete; system email is disabled.')
+      console.warn('[DEV ONLY] Brevo email configuration is incomplete; system email is disabled.')
       return
     }
     throw error
@@ -183,153 +171,89 @@ const classifyFetchFailure = (error: unknown) => {
   return providerError('connection', null, 'network_failure')
 }
 
-type GmailApiDependencies = { fetchImpl?: typeof fetch; now?: () => number }
-type AccessToken = { value: string; expiresAt: number }
-const resolveTokenFailure = async (response: Response) => {
-  const body = await readJsonRecord(response)
-  const code = safeString(body.error)
-  if (code === 'invalid_client' || response.status === 401) {
-    return providerError('oauth_client_authentication', response.status, code)
-  }
-  if (code === 'invalid_grant') return providerError('refresh_token_invalid', response.status, code)
-  return providerError('authorization', response.status, code)
-}
-
-export const createGmailAccessTokenProvider = (
-  configuration: GmailApiConfiguration,
-  dependencies: GmailApiDependencies = {},
-) => {
-  const fetchImpl = dependencies.fetchImpl ?? fetch
-  const now = dependencies.now ?? Date.now
-  let cached: AccessToken | null = null
-  let refreshInFlight: Promise<string> | null = null
-  const refresh = async () => {
-    let response: Response
-    try {
-      response = await fetchImpl(GOOGLE_TOKEN_ENDPOINT, {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          client_id: configuration.clientId,
-          client_secret: configuration.clientSecret,
-          refresh_token: configuration.refreshToken,
-          grant_type: 'refresh_token',
-        }),
-        signal: AbortSignal.timeout(GMAIL_API_TIMEOUTS.tokenRequest),
-      })
-    } catch (error) {
-      throw classifyFetchFailure(error)
-    }
-    if (!response.ok) throw await resolveTokenFailure(response)
-    const body = await readJsonRecord(response)
-    const value = typeof body.access_token === 'string' ? body.access_token : ''
-    const expiresIn = typeof body.expires_in === 'number' ? body.expires_in : Number.NaN
-    if (!value || !Number.isFinite(expiresIn) || expiresIn <= 0) {
-      throw providerError('authorization', response.status, 'invalid_token_response')
-    }
-    cached = { value, expiresAt: now() + expiresIn * 1000 }
-    return value
-  }
-  return async () => {
-    if (cached && cached.expiresAt - now() > GMAIL_API_TIMEOUTS.accessTokenRefreshMargin) {
-      return cached.value
-    }
-    if (!refreshInFlight) {
-      refreshInFlight = refresh().finally(() => {
-        refreshInFlight = null
-      })
-    }
-    return refreshInFlight
-  }
-}
-
-const mimeTransport = nodemailer.createTransport({
-  streamTransport: true,
-  buffer: true,
-  newline: 'unix',
-})
 const containsHeaderBreak = (value: string) => /[\r\n]/.test(value)
 const validRecipient = (value: string) =>
   !containsHeaderBreak(value) && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value)
 
-export const createMimeMessage = async (message: SendMailOptions) => {
-  const recipient = typeof message.to === 'string' ? message.to : ''
-  const subject = typeof message.subject === 'string' ? message.subject : ''
-  if (!validRecipient(recipient) || !subject || containsHeaderBreak(subject)) {
-    throw providerError('configuration_invalid', null, 'invalid_message_headers')
-  }
-  const result = await mimeTransport.sendMail({
-    ...message,
-    from: OFFICIAL_EMAIL_SENDER,
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  })
-  if (!Buffer.isBuffer(result.message)) {
-    throw providerError('unexpected', null, 'mime_generation_failed')
-  }
-  return result.message
+export type EmailMessage = {
+  from?: typeof OFFICIAL_EMAIL_SENDER
+  to: string
+  subject: string
+  text: string
+  html?: string
 }
 
-const gmailFailureReason = (body: JsonRecord) => {
-  const error =
-    typeof body.error === 'object' && body.error !== null ? (body.error as JsonRecord) : {}
-  const errors = Array.isArray(error.errors) ? error.errors : []
-  const first = errors[0]
-  return typeof first === 'object' && first !== null && 'reason' in first
-    ? safeString((first as JsonRecord).reason)
-    : null
-}
-const resolveGmailFailure = async (response: Response) => {
-  const body = await readJsonRecord(response)
-  const reason = gmailFailureReason(body)
-  if (response.status === 401) return providerError('authorization', response.status, reason)
+const validateMessage = (message: EmailMessage) => {
   if (
-    response.status === 429 ||
-    reason === 'rateLimitExceeded' ||
-    reason === 'userRateLimitExceeded'
+    !validRecipient(message.to) ||
+    !message.subject ||
+    containsHeaderBreak(message.subject) ||
+    !message.text
   ) {
-    return providerError('quota', response.status, reason)
+    throw providerError('configuration_invalid', null, 'invalid_message')
   }
-  if (reason === 'insufficientPermissions' || reason === 'forbidden') {
-    return providerError('insufficient_scope', response.status, reason)
-  }
-  if (response.status >= 500) return providerError('provider_unavailable', response.status, reason)
-  return providerError('message_rejected', response.status, reason)
 }
 
-export type EmailTransport = { sendMail(message: SendMailOptions): Promise<unknown> }
-export const createGmailApiTransport = (
-  configuration: GmailApiConfiguration = resolveEmailConfiguration(),
-  dependencies: GmailApiDependencies = {},
+const brevoFailureCode = (body: JsonRecord) => safeString(body.code)
+const resolveBrevoFailure = async (response: Response) => {
+  const body = await readJsonRecord(response)
+  const code = brevoFailureCode(body)
+  if (response.status === 401 || response.status === 403) {
+    return providerError('authorization', response.status, code)
+  }
+  if (response.status === 429) return providerError('quota', response.status, code)
+  if (response.status >= 500) return providerError('provider_unavailable', response.status, code)
+  return providerError('message_rejected', response.status, code)
+}
+
+type BrevoDependencies = { fetchImpl?: typeof fetch }
+export type EmailTransport = { sendMail(message: EmailMessage): Promise<unknown> }
+
+export const createBrevoTransport = (
+  configuration: BrevoConfiguration = resolveEmailConfiguration(),
+  dependencies: BrevoDependencies = {},
 ): EmailTransport => {
   const fetchImpl = dependencies.fetchImpl ?? fetch
-  const accessToken = createGmailAccessTokenProvider(configuration, dependencies)
   return {
     async sendMail(message) {
-      const mime = await createMimeMessage(message)
-      const token = await accessToken()
+      validateMessage(message)
       let response: Response
       try {
-        response = await fetchImpl(GMAIL_SEND_ENDPOINT, {
+        response = await fetchImpl(BREVO_SEND_ENDPOINT, {
           method: 'POST',
-          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ raw: mime.toString('base64url') }),
-          signal: AbortSignal.timeout(GMAIL_API_TIMEOUTS.sendRequest),
+          headers: {
+            accept: 'application/json',
+            'api-key': configuration.apiKey,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            sender: { name: OFFICIAL_EMAIL_SENDER.name, email: OFFICIAL_EMAIL_SENDER.address },
+            replyTo: { email: configuration.replyTo },
+            to: [{ email: message.to }],
+            subject: message.subject,
+            textContent: message.text,
+            ...(message.html === undefined ? {} : { htmlContent: message.html }),
+          }),
+          signal: AbortSignal.timeout(BREVO_API_TIMEOUTS.sendRequest),
         })
       } catch (error) {
         // Ambiguous send failures are deliberately not retried to avoid duplicate messages.
         throw classifyFetchFailure(error)
       }
-      if (!response.ok) throw await resolveGmailFailure(response)
+      if (response.status !== 201) throw await resolveBrevoFailure(response)
       const body = await readJsonRecord(response)
-      return { messageId: typeof body.id === 'string' ? body.id : null }
+      const messageId = typeof body.messageId === 'string' ? body.messageId.trim() : ''
+      if (!messageId) {
+        throw providerError('unexpected', response.status, 'invalid_provider_response')
+      }
+      return { messageId }
     },
   }
 }
-export const createEmailTransport = () => createGmailApiTransport()
+export const createEmailTransport = () => createBrevoTransport()
 
 export const sendEmail = async (
-  message: Omit<SendMailOptions, 'from'>,
+  message: Omit<EmailMessage, 'from'>,
   transport: EmailTransport = createEmailTransport(),
 ) => {
   try {

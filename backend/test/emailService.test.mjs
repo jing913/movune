@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  BREVO_API_TIMEOUTS,
+  BREVO_SEND_ENDPOINT,
   EmailDeliveryError,
-  GMAIL_API_TIMEOUTS,
-  GMAIL_SEND_ENDPOINT,
-  GMAIL_SEND_SCOPE,
-  GOOGLE_TOKEN_ENDPOINT,
+  OFFICIAL_EMAIL_REPLY_TO,
   OFFICIAL_EMAIL_SENDER,
   OFFICIAL_EMAIL_SENDER_VALUE,
-  createGmailAccessTokenProvider,
-  createGmailApiTransport,
-  createMimeMessage,
+  createBrevoTransport,
   getSafeEmailFailureDetails,
   resolveEmailConfiguration,
   sendEmailChangeVerificationEmail,
@@ -18,150 +15,52 @@ import {
 } from '../dist/services/emailService.js'
 
 const validEnvironment = (overrides = {}) => ({
-  EMAIL_PROVIDER: 'gmail_api',
+  EMAIL_PROVIDER: 'brevo',
   EMAIL_FROM: OFFICIAL_EMAIL_SENDER_VALUE,
-  GMAIL_CLIENT_ID: 'local-test-client-id',
-  GMAIL_CLIENT_SECRET: 'local-test-client-secret',
-  GMAIL_REFRESH_TOKEN: 'local-test-refresh-token',
+  EMAIL_REPLY_TO: OFFICIAL_EMAIL_REPLY_TO,
+  BREVO_API_KEY: 'local-test-api-key',
   NODE_ENV: 'test',
   ...overrides,
 })
 const configuration = () => resolveEmailConfiguration(validEnvironment())
-const jsonResponse = (body, status = 200) =>
+const jsonResponse = (body, status = 201) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json' },
   })
 
-describe('WP-12-06 Gmail API email transport', () => {
-  it('requires explicit Gmail API mode, exact sender and credentials without SMTP fallback', () => {
+describe('WP-12-06 Brevo HTTPS email transport', () => {
+  it('requires explicit Brevo mode, the approved sender, Reply-To and API key', () => {
     assert.deepEqual(configuration(), {
-      clientId: 'local-test-client-id',
-      clientSecret: 'local-test-client-secret',
-      refreshToken: 'local-test-refresh-token',
+      apiKey: 'local-test-api-key',
+      replyTo: 'movune.app@gmail.com',
     })
-    for (const key of ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN']) {
+    for (const key of ['EMAIL_PROVIDER', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'BREVO_API_KEY']) {
       assert.throws(
         () => resolveEmailConfiguration(validEnvironment({ [key]: '' })),
         (error) =>
           error instanceof EmailDeliveryError && error.category === 'configuration_missing',
       )
     }
-    assert.throws(
-      () => resolveEmailConfiguration(validEnvironment({ EMAIL_PROVIDER: 'smtp' })),
-      (error) => error instanceof EmailDeliveryError && error.category === 'configuration_invalid',
-    )
-    assert.throws(
-      () =>
-        resolveEmailConfiguration(validEnvironment({ EMAIL_FROM: 'Spoof <other@example.com>' })),
-      (error) => error instanceof EmailDeliveryError && error.category === 'configuration_invalid',
-    )
-    assert.equal(GMAIL_SEND_SCOPE, 'https://www.googleapis.com/auth/gmail.send')
-  })
-
-  it('refreshes through the official endpoint with a form-encoded refresh_token grant', async () => {
-    let request
-    const accessToken = createGmailAccessTokenProvider(configuration(), {
-      fetchImpl: async (url, options) => {
-        request = { url, options }
-        return jsonResponse({ access_token: 'mock-access-token', expires_in: 3600 })
-      },
-      now: () => 1_000,
-    })
-    assert.equal(await accessToken(), 'mock-access-token')
-    assert.equal(request.url, GOOGLE_TOKEN_ENDPOINT)
-    assert.equal(request.options.method, 'POST')
-    assert.equal(request.options.headers['content-type'], 'application/x-www-form-urlencoded')
-    assert.deepEqual(Object.fromEntries(request.options.body), {
-      client_id: 'local-test-client-id',
-      client_secret: 'local-test-client-secret',
-      refresh_token: 'local-test-refresh-token',
-      grant_type: 'refresh_token',
-    })
-    assert.ok(request.options.signal instanceof AbortSignal)
-    assert.equal(GMAIL_API_TIMEOUTS.tokenRequest, 10_000)
-  })
-
-  it('caches valid access tokens, refreshes near expiry and coalesces concurrent refreshes', async () => {
-    let now = 0
-    let calls = 0
-    let release
-    const gate = new Promise((resolve) => {
-      release = resolve
-    })
-    const accessToken = createGmailAccessTokenProvider(configuration(), {
-      now: () => now,
-      fetchImpl: async () => {
-        calls += 1
-        if (calls === 1) await gate
-        return jsonResponse({ access_token: `token-${calls}`, expires_in: 120 })
-      },
-    })
-    const first = accessToken()
-    const concurrent = accessToken()
-    release()
-    assert.deepEqual(await Promise.all([first, concurrent]), ['token-1', 'token-1'])
-    assert.equal(calls, 1)
-    assert.equal(await accessToken(), 'token-1')
-    now = 61_000
-    assert.equal(await accessToken(), 'token-2')
-    assert.equal(calls, 2)
-  })
-
-  it('classifies invalid clients, revoked refresh tokens and malformed token responses', async () => {
-    const cases = [
-      [{ error: 'invalid_client' }, 401, 'oauth_client_authentication'],
-      [{ error: 'invalid_grant' }, 400, 'refresh_token_invalid'],
-      [{ access_token: '', expires_in: 3600 }, 200, 'authorization'],
-    ]
-    for (const [body, status, category] of cases) {
-      const accessToken = createGmailAccessTokenProvider(configuration(), {
-        fetchImpl: async () => jsonResponse(body, status),
-      })
-      await assert.rejects(
-        accessToken,
-        (error) => error instanceof EmailDeliveryError && error.category === category,
-      )
-    }
-  })
-
-  it('constructs safe MIME with the official sender and Traditional Chinese encoding', async () => {
-    const mime = await createMimeMessage({
-      from: { name: 'Ignored', address: 'ignored@example.test' },
-      to: 'member@example.test',
-      subject: 'Movune 密碼重設',
-      text: '請在 30 分鐘內完成密碼重設。',
-    })
-    const raw = mime.toString('utf8')
-    assert.match(raw, /From: Movune <movune\.app@gmail\.com>/)
-    assert.match(raw, /To: member@example\.test/)
-    assert.match(raw, /Subject: =\?UTF-8\?[BQ]\?/i)
-    assert.match(raw, /Content-Type: text\/plain; charset=utf-8/i)
-    assert.match(raw, /Content-Transfer-Encoding: (quoted-printable|base64)/i)
-  })
-
-  it('rejects recipient and subject header injection before any provider request', async () => {
-    for (const message of [
-      { to: 'member@example.test\r\nBcc: attacker@example.test', subject: 'Safe', text: 'text' },
-      { to: 'member@example.test', subject: 'Safe\r\nBcc: attacker@example.test', text: 'text' },
+    for (const overrides of [
+      { EMAIL_PROVIDER: 'gmail_api' },
+      { EMAIL_FROM: 'Spoof <other@example.com>' },
+      { EMAIL_REPLY_TO: 'other@example.com' },
     ]) {
-      await assert.rejects(
-        () => createMimeMessage(message),
+      assert.throws(
+        () => resolveEmailConfiguration(validEnvironment(overrides)),
         (error) =>
           error instanceof EmailDeliveryError && error.category === 'configuration_invalid',
       )
     }
   })
 
-  it('sends one Base64URL MIME message through users.me.messages.send with Bearer auth', async () => {
+  it('posts one official Brevo request with sender, Reply-To, recipient and API-key auth', async () => {
     const requests = []
-    const transport = createGmailApiTransport(configuration(), {
+    const transport = createBrevoTransport(configuration(), {
       fetchImpl: async (url, options) => {
         requests.push({ url, options })
-        if (url === GOOGLE_TOKEN_ENDPOINT) {
-          return jsonResponse({ access_token: 'mock-access-token', expires_in: 3600 })
-        }
-        return jsonResponse({ id: 'mock-message-id' })
+        return jsonResponse({ messageId: 'mock-message-id' })
       },
     })
     const result = await sendPasswordResetEmail(
@@ -170,26 +69,24 @@ describe('WP-12-06 Gmail API email transport', () => {
       transport,
     )
     assert.deepEqual(result, { messageId: 'mock-message-id' })
-    assert.equal(requests.length, 2)
-    const send = requests[1]
-    assert.equal(send.url, GMAIL_SEND_ENDPOINT)
-    assert.equal(send.options.headers.authorization, 'Bearer mock-access-token')
-    assert.equal(send.options.headers['content-type'], 'application/json')
-    const payload = JSON.parse(send.options.body)
-    assert.match(payload.raw, /^[A-Za-z0-9_-]+$/)
-    assert.doesNotMatch(payload.raw, /[+=/]/)
-    const mime = Buffer.from(payload.raw, 'base64url').toString('utf8')
-    assert.match(mime, /From: Movune <movune\.app@gmail\.com>/)
-    assert.match(mime, /To: member@example\.test/)
-    const unfoldedQuotedPrintable = mime.replace(/=\r?\n/g, '').replace(/=3D/g, '=')
-    assert.match(
-      unfoldedQuotedPrintable,
-      /jing913\.github\.io\/movune\/reset-password\?token=local-token/,
-    )
-    assert.equal(GMAIL_API_TIMEOUTS.sendRequest, 15_000)
+    assert.equal(requests.length, 1)
+    const request = requests[0]
+    assert.equal(request.url, BREVO_SEND_ENDPOINT)
+    assert.equal(request.options.method, 'POST')
+    assert.equal(request.options.headers['api-key'], 'local-test-api-key')
+    assert.equal(request.options.headers['content-type'], 'application/json')
+    assert.ok(request.options.signal instanceof AbortSignal)
+    const payload = JSON.parse(request.options.body)
+    assert.deepEqual(payload.sender, { name: 'Movune', email: 'movune.app@gmail.com' })
+    assert.deepEqual(payload.replyTo, { email: 'movune.app@gmail.com' })
+    assert.deepEqual(payload.to, [{ email: 'member@example.test' }])
+    assert.equal(payload.subject, 'Movune 密碼重設')
+    assert.match(payload.textContent, /reset-password\?token=local-token/)
+    assert.doesNotMatch(request.options.body, /brevosend\.com/)
+    assert.equal(BREVO_API_TIMEOUTS.sendRequest, 15_000)
   })
 
-  it('preserves both shared application email templates and the approved sender', async () => {
+  it('preserves both application email templates, links and the approved sender', async () => {
     const messages = []
     const transport = {
       async sendMail(message) {
@@ -219,22 +116,41 @@ describe('WP-12-06 Gmail API email transport', () => {
     )
   })
 
-  it('classifies Gmail authorization, scope, quota, rejection and provider failures', async () => {
+  it('rejects recipient and subject header injection before a provider request', async () => {
+    for (const message of [
+      { to: 'member@example.test\r\nBcc: attacker@example.test', subject: 'Safe', text: 'text' },
+      { to: 'member@example.test', subject: 'Safe\r\nBcc: attacker@example.test', text: 'text' },
+    ]) {
+      let calls = 0
+      const transport = createBrevoTransport(configuration(), {
+        fetchImpl: async () => {
+          calls += 1
+          return jsonResponse({ messageId: 'must-not-send' })
+        },
+      })
+      await assert.rejects(
+        () => transport.sendMail(message),
+        (error) =>
+          error instanceof EmailDeliveryError && error.category === 'configuration_invalid',
+      )
+      assert.equal(calls, 0)
+    }
+  })
+
+  it('classifies authentication, quota, rejection and provider failures without retrying', async () => {
     const cases = [
-      [401, {}, 'authorization'],
-      [403, { error: { errors: [{ reason: 'insufficientPermissions' }] } }, 'insufficient_scope'],
-      [429, { error: { errors: [{ reason: 'rateLimitExceeded' }] } }, 'quota'],
-      [400, {}, 'message_rejected'],
-      [503, {}, 'provider_unavailable'],
+      [401, { code: 'unauthorized' }, 'authorization'],
+      [403, { code: 'permission_denied' }, 'authorization'],
+      [429, { code: 'too_many_requests' }, 'quota'],
+      [400, { code: 'invalid_parameter' }, 'message_rejected'],
+      [503, { code: 'service_unavailable' }, 'provider_unavailable'],
     ]
     for (const [status, body, category] of cases) {
       let calls = 0
-      const transport = createGmailApiTransport(configuration(), {
+      const transport = createBrevoTransport(configuration(), {
         fetchImpl: async () => {
           calls += 1
-          return calls === 1
-            ? jsonResponse({ access_token: 'mock-access-token', expires_in: 3600 })
-            : jsonResponse(body, status)
+          return jsonResponse(body, status)
         },
       })
       await assert.rejects(
@@ -242,7 +158,28 @@ describe('WP-12-06 Gmail API email transport', () => {
           sendPasswordResetEmail('member@example.test', 'https://example.test/reset', transport),
         (error) => error instanceof EmailDeliveryError && error.category === category,
       )
-      assert.equal(calls, 2, 'send failures must not be retried')
+      assert.equal(calls, 1, 'provider failures must not be retried')
+    }
+  })
+
+  it('rejects malformed success responses without retrying', async () => {
+    for (const body of [{}, { messageId: '' }, { messageId: 123 }]) {
+      let calls = 0
+      const transport = createBrevoTransport(configuration(), {
+        fetchImpl: async () => {
+          calls += 1
+          return jsonResponse(body)
+        },
+      })
+      await assert.rejects(
+        () =>
+          sendPasswordResetEmail('member@example.test', 'https://example.test/reset', transport),
+        (error) =>
+          error instanceof EmailDeliveryError &&
+          error.category === 'unexpected' &&
+          error.providerCode === 'invalid_provider_response',
+      )
+      assert.equal(calls, 1)
     }
   })
 
@@ -252,10 +189,9 @@ describe('WP-12-06 Gmail API email transport', () => {
       [new TypeError('network details may be sensitive'), 'connection'],
     ]) {
       let calls = 0
-      const transport = createGmailApiTransport(configuration(), {
+      const transport = createBrevoTransport(configuration(), {
         fetchImpl: async () => {
           calls += 1
-          if (calls === 1) return jsonResponse({ access_token: 'token', expires_in: 3600 })
           throw failure
         },
       })
@@ -264,16 +200,16 @@ describe('WP-12-06 Gmail API email transport', () => {
           sendPasswordResetEmail('member@example.test', 'https://example.test/reset', transport),
         (error) => error instanceof EmailDeliveryError && error.category === category,
       )
-      assert.equal(calls, 2)
+      assert.equal(calls, 1)
     }
   })
 
-  it('exposes only allow-listed diagnostics and never serializes credentials or message data', () => {
-    const secret = 'local-test-client-secret'
+  it('exposes only allow-listed diagnostics and never serializes keys, recipients or message data', () => {
+    const secret = 'local-test-api-key'
     const details = getSafeEmailFailureDetails(
       Object.assign(new Error(`secret=${secret}`), {
         code: 'EAUTH',
-        command: 'AUTH',
+        command: 'POST',
         responseCode: 401,
         response: `recipient=member@example.test&token=${secret}`,
       }),
@@ -282,7 +218,7 @@ describe('WP-12-06 Gmail API email transport', () => {
     assert.deepEqual(details, {
       category: 'authorization',
       providerCode: 'EAUTH',
-      command: 'AUTH',
+      command: 'POST',
       responseCode: 401,
       timeoutType: null,
     })

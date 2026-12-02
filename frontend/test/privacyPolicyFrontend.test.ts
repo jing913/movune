@@ -47,10 +47,10 @@ describe('WP-12-06 public privacy policy', () => {
       '六、外部服務提供者及資料利用地區',
       '七、Cookie 與登入驗證',
       'Movune 為個人開發及營運的電影探索與社群互動平台',
-      'Google API Services User Data Policy',
-      'Limited Use',
-      'gmail.send',
-      '一般 Movune 會員不需要授權自己的 Google 帳號',
+      '五、帳號安全與系統郵件',
+      'Movune 使用 Brevo 提供的交易型電子郵件服務',
+      '必要的收件地址及郵件內容將由 Brevo 進行處理',
+      '實際寄件地址可能由郵件服務提供者配置或調整',
       '尚未提供自助帳號刪除或完整個人資料匯出功能',
       '生效日期：［正式發布日期］（目前尚未發布）',
     ]) {
@@ -59,7 +59,11 @@ describe('WP-12-06 public privacy policy', () => {
     assert.match(policy, /href="mailto:movune\.app@gmail\.com"/)
     assert.match(
       policy,
-      /href="https:\/\/developers\.google\.com\/terms\/api-services-user-data-policy"/,
+      /name: 'Brevo'[\s\S]*privacy: 'https:\/\/www\.brevo\.com\/legal\/privacypolicy\/'/,
+    )
+    assert.doesNotMatch(
+      policy,
+      /Google Gmail API|gmail\.send|Limited Use|Google API Services User Data Policy/,
     )
     assert.equal((policy.match(/privacy:/g) ?? []).length, 6)
     assert.equal((policy.match(/<h2 id="privacy-/g) ?? []).length, 10)

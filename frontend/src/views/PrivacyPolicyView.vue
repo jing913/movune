@@ -24,9 +24,9 @@ const providers = [
     privacy: 'https://cloudinary.com/privacy',
   },
   {
-    name: 'Google Gmail API',
+    name: 'Brevo',
     purpose: '提供帳號安全相關郵件的寄送服務。',
-    privacy: 'https://policies.google.com/privacy',
+    privacy: 'https://www.brevo.com/legal/privacypolicy/',
   },
   {
     name: 'TMDB',
@@ -142,30 +142,17 @@ const providers = [
         </section>
 
         <section aria-labelledby="privacy-email">
-          <h2 id="privacy-email">五、帳號安全與 Google Gmail API</h2>
+          <h2 id="privacy-email">五、帳號安全與系統郵件</h2>
           <p>
-            Movune 使用專用電子郵件信箱 <span class="break-all">movune.app@gmail.com</span>，透過
-            Google Gmail API 寄送密碼重設、電子郵件變更驗證等帳號安全相關郵件。
+            Movune 使用 Brevo
+            提供的交易型電子郵件服務，寄送密碼重設、電子郵件變更驗證等帳號安全相關郵件。
           </p>
-          <p>為完成郵件寄送，必要的收件地址及郵件內容將由 Google 進行處理。</p>
+          <p>為完成郵件寄送，必要的收件地址及郵件內容將由 Brevo 進行處理。</p>
           <p>
-            Gmail API 的存取權限僅由 Movune 專用寄件信箱授予，且限於寄送郵件所需的
-            <code>gmail.send</code> 權限。
+            系統郵件以 Movune 為寄件名稱。實際寄件地址可能由郵件服務提供者配置或調整。如需與 Movune
+            聯繫，可透過官方電子郵件
+            <span class="break-all">movune.app@gmail.com</span> 與我們聯繫。
           </p>
-          <p>
-            一般 Movune 會員不需要授權自己的 Google 帳號。Movune 不要求存取會員的 Gmail
-            收件匣、郵件內容或聯絡人，也不提供 Google 帳號登入功能。
-          </p>
-          <p>
-            Movune 對透過 Google API 取得之資料的使用及傳輸，將遵守
-            <a
-              href="https://developers.google.com/terms/api-services-user-data-policy"
-              target="_blank"
-              rel="noreferrer"
-              >Google API Services User Data Policy</a
-            >，包括其中的 Limited Use（有限使用）要求。
-          </p>
-          <p>使用 Google Gmail API 不代表 Google 對 Movune 提供背書、認證或核准。</p>
         </section>
 
         <section aria-labelledby="privacy-providers">
@@ -260,8 +247,7 @@ const providers = [
           <h2 id="privacy-updates">十、政策更新</h2>
           <p>Movune 可能因服務功能、資料處理方式或適用法令的變更而更新本隱私權政策。</p>
           <p>
-            更新後的政策將公布於本頁，並標示相應的政策版本及生效日期。若涉及個人資料利用目的或
-            Google API 資料存取及使用方式的重大變更，Movune
+            更新後的政策將公布於本頁，並標示相應的政策版本及生效日期。若涉及個人資料利用目的的重大變更，Movune
             將依適用法令及相關服務政策提供必要的告知，並於適用時重新取得同意。
           </p>
           <p>建議你定期查閱本頁，以了解最新的個人資料處理方式。</p>
