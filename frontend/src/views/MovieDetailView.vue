@@ -19,7 +19,7 @@
 
     <div v-if="isLoading" aria-label="電影詳情載入中">
       <div
-        class="grid gap-8 py-2 lg:grid-cols-[minmax(15rem,18.75rem)_minmax(0,1fr)] lg:gap-12 xl:gap-16"
+        class="grid gap-7 py-2 lg:grid-cols-[minmax(13.5rem,15rem)_minmax(0,1fr)] lg:gap-10 xl:gap-12"
       >
         <div class="aspect-[2/3] animate-pulse rounded-sm bg-secondary"></div>
         <div class="py-2">
@@ -65,7 +65,7 @@
 
     <div v-else-if="movie">
       <article
-        class="grid gap-8 py-2 lg:grid-cols-[minmax(15rem,18.75rem)_minmax(0,1fr)] lg:gap-12 xl:gap-16"
+        class="grid gap-7 py-2 lg:grid-cols-[minmax(13.5rem,15rem)_minmax(0,1fr)] lg:gap-10 xl:gap-12"
       >
         <div class="mx-auto flex w-full justify-center lg:mx-0 lg:justify-start">
           <CollectorCase

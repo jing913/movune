@@ -28,7 +28,9 @@ describe('WP-12-05 UI consistency and collector case', () => {
       footer,
       /This product uses the TMDB API but is not endorsed or certified by TMDB\./,
     )
+    assert.match(footer, /Movie data provided by/)
     assert.match(footer, /src="\/tmdb-logo\.svg"/)
+    assert.doesNotMatch(footer, /Movies move\. Stories connect\.|>Movune</)
     assert.match(navbar, /hover:text-white focus-visible:text-white/)
     assert.match(navbar, /hover:bg-foreground hover:text-background focus-visible:bg-foreground/)
   })
@@ -41,16 +43,18 @@ describe('WP-12-05 UI consistency and collector case', () => {
 
     assert.match(detail, /<CollectorCase/)
     assert.match(detail, /max-w-\[80rem\]/)
-    assert.match(detail, /lg:gap-12 xl:gap-16/)
+    assert.match(detail, /lg:gap-10 xl:gap-12/)
     assert.match(detail, /xl:text-\[2\.75rem\]/)
-    assert.match(collector, /clamp\(240px, 22vw, 300px\)/)
-    assert.match(collector, /clamp\(17px, 1\.54vw, 21px\)/)
-    assert.match(collector, /clamp\(180px, 58vw, 240px\)/)
-    assert.match(collector, /--case-rotate-y: 16deg/)
+    assert.match(collector, /clamp\(200px, 18vw, 240px\)/)
+    assert.match(collector, /calc\(var\(--case-width\) \* 0\.12\)/)
+    assert.match(collector, /clamp\(160px, 50vw, 200px\)/)
+    assert.match(collector, /transform: rotateY\(30deg\)/)
     assert.match(collector, /rotateY\(-90deg\) translateZ\(calc\(var\(--case-width\) \/ 2\)\)/)
-    assert.match(collector, /prefers-reduced-motion: reduce/)
     assert.match(collector, /@error="posterFailed = true"/)
     assert.match(collector, /collector-case__spine-title/)
-    assert.doesNotMatch(collector, /tabindex=|role="button"|@click=/)
+    assert.doesNotMatch(
+      collector,
+      /tabindex=|role="button"|@click=|@pointer|PointerEvent|matchMedia|requestAnimationFrame|transition:/,
+    )
   })
 })

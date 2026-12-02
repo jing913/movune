@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
   posterUrl?: string | null
@@ -7,9 +7,7 @@ const props = defineProps<{
   alt: string
 }>()
 
-const caseObject = ref<HTMLElement | null>(null)
 const posterFailed = ref(false)
-let pointerBounds: DOMRect | null = null
 
 const showPoster = computed(() => Boolean(props.posterUrl) && !posterFailed.value)
 
@@ -19,56 +17,11 @@ watch(
     posterFailed.value = false
   },
 )
-
-function supportsTilt() {
-  return (
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-}
-
-function resetTilt() {
-  pointerBounds = null
-  caseObject.value?.style.removeProperty('--case-rotate-x')
-  caseObject.value?.style.removeProperty('--case-rotate-y')
-  caseObject.value?.style.removeProperty('--case-highlight-x')
-  caseObject.value?.style.removeProperty('--case-highlight-y')
-}
-
-function handlePointerEnter(event: PointerEvent) {
-  if (!supportsTilt()) return
-  pointerBounds = (event.currentTarget as HTMLElement).getBoundingClientRect()
-}
-
-function handlePointerMove(event: PointerEvent) {
-  if (!pointerBounds || !caseObject.value || !supportsTilt()) return
-
-  const horizontal = Math.min(
-    1,
-    Math.max(-1, ((event.clientX - pointerBounds.left) / pointerBounds.width - 0.5) * 2),
-  )
-  const vertical = Math.min(
-    1,
-    Math.max(-1, ((event.clientY - pointerBounds.top) / pointerBounds.height - 0.5) * 2),
-  )
-
-  caseObject.value.style.setProperty('--case-rotate-x', `${(-vertical * 3).toFixed(2)}deg`)
-  caseObject.value.style.setProperty('--case-rotate-y', `${(16 + horizontal * 3.5).toFixed(2)}deg`)
-  caseObject.value.style.setProperty('--case-highlight-x', `${((horizontal + 1) / 2) * 100}%`)
-  caseObject.value.style.setProperty('--case-highlight-y', `${((vertical + 1) / 2) * 100}%`)
-}
-
-onBeforeUnmount(resetTilt)
 </script>
 
 <template>
-  <div
-    class="collector-case"
-    @pointerenter="handlePointerEnter"
-    @pointermove="handlePointerMove"
-    @pointerleave="resetTilt"
-  >
-    <div ref="caseObject" class="collector-case__object">
+  <div class="collector-case">
+    <div class="collector-case__object">
       <div class="collector-case__front">
         <img
           v-if="showPoster"
@@ -105,29 +58,26 @@ onBeforeUnmount(resetTilt)
 
 <style scoped>
 .collector-case {
-  --case-width: clamp(240px, 22vw, 300px);
-  --case-depth: clamp(17px, 1.54vw, 21px);
+  --case-width: clamp(200px, 18vw, 240px);
+  --case-depth: calc(var(--case-width) * 0.12);
   position: relative;
-  width: min(100%, calc(var(--case-width) + var(--case-depth)));
-  padding: 0.5rem calc(var(--case-depth) * 0.55) 1.5rem 0.25rem;
-  perspective: 1100px;
-  perspective-origin: 50% 46%;
+  display: flex;
+  width: min(100%, calc(var(--case-width) + var(--case-depth) + 1rem));
+  justify-content: center;
+  padding: 0.35rem 0 1rem;
+  perspective: 900px;
+  perspective-origin: 50% 45%;
 }
 
 .collector-case__object {
-  --case-rotate-x: 0deg;
-  --case-rotate-y: 16deg;
-  --case-highlight-x: 32%;
-  --case-highlight-y: 18%;
   position: relative;
   z-index: 1;
   width: var(--case-width);
   max-width: 100%;
   aspect-ratio: 2 / 3;
-  transform: rotateX(var(--case-rotate-x)) rotateY(var(--case-rotate-y));
+  transform: rotateY(30deg);
+  transform-origin: center center;
   transform-style: preserve-3d;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .collector-case__front,
@@ -151,7 +101,7 @@ onBeforeUnmount(resetTilt)
   background: var(--surface-raised);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, white 8%, transparent),
-    inset 0.18rem 0 0 color-mix(in srgb, black 16%, transparent);
+    inset 0.16rem 0 0 color-mix(in srgb, black 18%, transparent);
   transform: translateZ(calc(var(--case-depth) / 2));
 }
 
@@ -195,14 +145,15 @@ onBeforeUnmount(resetTilt)
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(
-    circle at var(--case-highlight-x) var(--case-highlight-y),
-    color-mix(in srgb, white 18%, transparent),
-    transparent 34%
+  background: linear-gradient(
+    128deg,
+    color-mix(in srgb, white 12%, transparent),
+    transparent 30%,
+    transparent 72%,
+    color-mix(in srgb, white 5%, transparent)
   );
   mix-blend-mode: screen;
-  opacity: 0.28;
-  transition: background-position 220ms ease;
+  opacity: 0.34;
 }
 
 .collector-case__spine {
@@ -213,13 +164,15 @@ onBeforeUnmount(resetTilt)
   height: 100%;
   grid-template-rows: auto minmax(0, 1fr) auto;
   justify-items: center;
-  gap: 0.6rem;
+  gap: 0.45rem;
   overflow: hidden;
   margin-left: calc(var(--case-depth) / -2);
-  padding: 0.65rem 0.2rem;
-  background: linear-gradient(90deg, #100e0c, #211c17 52%, #15110e);
+  padding: 0.55rem 0.2rem;
+  background: linear-gradient(90deg, #0e0c0b, #2a231d 52%, #17130f);
   color: var(--foreground);
-  box-shadow: inset -1px 0 color-mix(in srgb, white 8%, transparent);
+  box-shadow:
+    inset 1px 0 color-mix(in srgb, white 7%, transparent),
+    inset -1px 0 color-mix(in srgb, white 12%, transparent);
   transform: rotateY(-90deg) translateZ(calc(var(--case-width) / 2));
 }
 
@@ -264,29 +217,27 @@ onBeforeUnmount(resetTilt)
 
 .collector-case__shadow {
   position: absolute;
-  right: 7%;
-  bottom: 1rem;
-  left: 5%;
-  height: 0.85rem;
+  right: 11%;
+  bottom: 0.65rem;
+  left: 7%;
+  height: 0.7rem;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.5);
-  filter: blur(9px);
-  transform: translateY(-0.1rem) rotate(-1deg);
+  filter: blur(8px);
+  transform: rotate(-1deg);
 }
 
-@media (max-width: 767px), (hover: none), (pointer: coarse) {
+@media (max-width: 767px) {
   .collector-case {
-    --case-width: clamp(180px, 58vw, 240px);
-    --case-depth: 14px;
+    --case-width: clamp(160px, 50vw, 200px);
+    --case-depth: 0px;
     width: min(100%, var(--case-width));
-    padding: 0 0 1.75rem;
+    padding: 0;
     perspective: none;
   }
 
   .collector-case__object {
     transform: none;
-    transition: none;
-    will-change: auto;
   }
 
   .collector-case__front {
@@ -307,12 +258,9 @@ onBeforeUnmount(resetTilt)
       transparent 32%
     );
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .collector-case__object,
-  .collector-case__sheen {
-    transition: none;
+  .collector-case__shadow {
+    display: none;
   }
 }
 </style>
