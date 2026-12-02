@@ -14,6 +14,8 @@ export interface IUser {
   role: 'user' | 'admin'
   caseReviewMutationEnabled: unknown
   memberEnforcementEnabled: unknown
+  privacyPolicyAcceptedAt?: Date
+  privacyPolicyVersion?: string
 }
 
 const userSchema = new Schema<IUser>(
@@ -81,6 +83,12 @@ const userSchema = new Schema<IUser>(
         validator: (value: unknown) => typeof value === 'boolean',
         message: 'memberEnforcementEnabled must be a boolean',
       },
+    },
+    privacyPolicyAcceptedAt: {
+      type: Date,
+    },
+    privacyPolicyVersion: {
+      type: String,
     },
   },
   {

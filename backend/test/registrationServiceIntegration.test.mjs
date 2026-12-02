@@ -37,6 +37,8 @@ describe('Claim-aware registration dedicated-database acceptance', { timeout: 12
       account: `${label}${prefix}${sequence}`,
       email: `${label}-${prefix}-${sequence}@test.invalid`,
       password: 'password123',
+      privacyPolicyAccepted: true,
+      privacyPolicyVersion: '1.0',
       ...overrides,
     })
   }

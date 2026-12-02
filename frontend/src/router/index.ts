@@ -16,6 +16,7 @@ import AnnouncementDetailView from '@/views/AnnouncementDetailView.vue'
 import EnforcementNoticesView from '@/views/EnforcementNoticesView.vue'
 import AccountSettingsView from '@/views/AccountSettingsView.vue'
 import VerifyEmailView from '@/views/VerifyEmailView.vue'
+import PrivacyPolicyView from '@/views/PrivacyPolicyView.vue'
 import AnnouncementAdminListView from '@/views/admin/AnnouncementAdminListView.vue'
 import AnnouncementAdminEditorView from '@/views/admin/AnnouncementAdminEditorView.vue'
 import MemberAdminListView from '@/views/admin/MemberAdminListView.vue'
@@ -152,6 +153,11 @@ const routes: RouteRecordRaw[] = [
     component: ResetPasswordView,
   },
   {
+    path: '/privacy-policy',
+    name: 'privacy-policy',
+    component: PrivacyPolicyView,
+  },
+  {
     path: '/announcements',
     name: 'announcement-center',
     component: AnnouncementCenterView,
@@ -252,6 +258,10 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const userStore = useUserStore()
+
+  if (to.name === 'privacy-policy') {
+    return
+  }
 
   if (userStore.isAuthLoading) {
     await userStore.restoreAuth()

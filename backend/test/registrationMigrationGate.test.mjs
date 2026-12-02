@@ -110,6 +110,31 @@ describe('Registration migration gate', () => {
     assert.notEqual((await response.json()).error?.code, lockedResponse.error.code)
   })
 
+  it('rejects every non-affirmative privacy consent representation before registration writes', async () => {
+    const base = {
+      account: 'consentProbe',
+      email: 'consent-probe@test.invalid',
+      password: 'password123',
+      privacyPolicyVersion: '1.0',
+    }
+    for (const privacyPolicyAccepted of [undefined, false, null, 'true', 1]) {
+      const response = await postJson(baseUrl, '/api/auth/register', {
+        ...base,
+        privacyPolicyAccepted,
+      })
+      assert.equal(response.status, 400)
+      assert.equal((await response.json()).message, '請先閱讀並同意隱私權政策。')
+    }
+
+    const stale = await postJson(baseUrl, '/api/auth/register', {
+      ...base,
+      privacyPolicyAccepted: true,
+      privacyPolicyVersion: '0.9',
+    })
+    assert.equal(stale.status, 400)
+    assert.equal((await stale.json()).message, '隱私權政策版本已更新，請重新閱讀並同意。')
+  })
+
   it('retains the exact Gate-ON contract before registration validation', async () => {
     const app = express()
     app.use(express.json())

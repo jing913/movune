@@ -26,6 +26,7 @@ import {
   registerUser,
   type RegistrationInput,
 } from './registrationService.js'
+import { PRIVACY_POLICY_VERSION } from '../constants/privacyPolicy.js'
 import {
   canonicalizeEmailIdentifier,
   canonicalizeUsernameIdentifier,
@@ -532,6 +533,8 @@ export const createRegistrationAcceptanceService = (
           account: envelope.account,
           email: envelope.email,
           password: envelope.password,
+          privacyPolicyAccepted: true,
+          privacyPolicyVersion: PRIVACY_POLICY_VERSION,
         })
       } catch {
         return reject(503, 'ACCEPTANCE_SUCCESS_OUTCOME_UNRESOLVED')
@@ -576,6 +579,8 @@ export const createRegistrationAcceptanceService = (
           account: envelope.account,
           email: envelope.email,
           password: envelope.password,
+          privacyPolicyAccepted: true,
+          privacyPolicyVersion: PRIVACY_POLICY_VERSION,
         })
       } catch (error) {
         if (

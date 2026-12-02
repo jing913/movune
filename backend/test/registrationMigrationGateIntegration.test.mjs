@@ -57,7 +57,13 @@ describe('Registration migration gate dedicated-database acceptance', { timeout:
     emails.add(mailbox.representation)
     canonicalKeys.add(username.canonicalKey)
     canonicalKeys.add(mailbox.canonicalKey)
-    return { account, email, password: 'password123' }
+    return {
+      account,
+      email,
+      password: 'password123',
+      privacyPolicyAccepted: true,
+      privacyPolicyVersion: '1.0',
+    }
   }
 
   const userCohortFilter = () => ({

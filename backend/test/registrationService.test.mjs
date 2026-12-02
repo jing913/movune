@@ -3,14 +3,18 @@ import { describe, it } from 'node:test'
 import { Types } from 'mongoose'
 import {
   RegistrationConflictError,
+  RegistrationConsentError,
   createRegistrationService,
 } from '../dist/services/registrationService.js'
 import { IdentifierPolicyError } from '../dist/utils/identifierPolicy.js'
+import { User } from '../dist/models/userModel.js'
 
 const input = (overrides = {}) => ({
   account: 'Member_01',
   email: 'Member@Example.com',
   password: 'password123',
+  privacyPolicyAccepted: true,
+  privacyPolicyVersion: '1.0',
   ...overrides,
 })
 
@@ -53,9 +57,24 @@ const expectConflict = async (operation, field, code, message) => {
 }
 
 describe('Claim-aware registration service', () => {
+  it('keeps historical User documents without consent evidence schema-compatible', () => {
+    const historical = new User({
+      account: 'historical_member',
+      email: 'historical@example.test',
+      password: 'password123',
+    })
+    assert.equal(historical.validateSync(), undefined)
+    assert.equal(historical.privacyPolicyAcceptedAt, undefined)
+    assert.equal(historical.privacyPolicyVersion, undefined)
+  })
+
   it('uses one canonicalization result for stored representations and Claim keys', async () => {
     const fixedId = new Types.ObjectId()
-    const { service, claims, users } = captureWrites({ generateUserId: () => fixedId })
+    const acceptedAt = new Date('2026-12-02T00:00:00.000Z')
+    const { service, claims, users } = captureWrites({
+      generateUserId: () => fixedId,
+      now: () => acceptedAt,
+    })
 
     const result = await service(
       input({ account: 'Jose\u0301_01', email: '  Mixed.Case+Tag@Example.COM  ' }),
@@ -90,7 +109,37 @@ describe('Claim-aware registration service', () => {
       displayName: 'Jos\u00e9_01',
       email: 'Mixed.Case+Tag@Example.COM',
       password: 'password123',
+      privacyPolicyAcceptedAt: acceptedAt,
+      privacyPolicyVersion: '1.0',
     })
+    assert.equal(users[0].source.privacyPolicyAcceptedAt, acceptedAt)
+  })
+
+  it('rejects absent, false, non-boolean, or stale consent before any persistent write', async () => {
+    const valid = input()
+    const { privacyPolicyAccepted, privacyPolicyVersion, ...withoutConsent } = valid
+    void privacyPolicyAccepted
+    void privacyPolicyVersion
+    for (const invalid of [
+      withoutConsent,
+      { ...valid, privacyPolicyAccepted: false },
+      { ...valid, privacyPolicyAccepted: 'true' },
+      { ...valid, privacyPolicyVersion: '0.9' },
+    ]) {
+      let transactionCalls = 0
+      const { service, claims, users } = captureWrites({
+        transactionRunner: async () => {
+          transactionCalls += 1
+        },
+      })
+      await assert.rejects(
+        () => service(invalid),
+        (error) => error instanceof RegistrationConsentError,
+      )
+      assert.equal(transactionCalls, 0)
+      assert.equal(claims.length, 0)
+      assert.equal(users.length, 0)
+    }
   })
 
   it('keeps one ObjectId but creates a fresh plaintext User document on callback rerun', async () => {

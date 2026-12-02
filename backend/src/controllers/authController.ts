@@ -19,9 +19,14 @@ import {
   sendPasswordResetEmail,
 } from '../services/emailService.js'
 import { createFrontendApplicationUrl } from '../configs/frontendConfiguration.js'
-import { RegistrationConflictError, registerUser } from '../services/registrationService.js'
+import {
+  RegistrationConflictError,
+  RegistrationConsentError,
+  registerUser,
+} from '../services/registrationService.js'
 import { IdentifierPolicyError } from '../utils/identifierPolicy.js'
 import { resolveLoginOwner } from '../services/loginIdentityService.js'
+import { PRIVACY_POLICY_VERSION } from '../constants/privacyPolicy.js'
 
 export const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000
 export const FORGOT_PASSWORD_MESSAGE = '如果此 Email 已註冊，我們會寄送密碼重設連結。'
@@ -31,6 +36,14 @@ const registerSchema = yup.object({
   account: yup.string().required(),
   email: yup.string().trim().required().email(),
   password: yup.string().required().min(8),
+  privacyPolicyAccepted: yup
+    .mixed<true>()
+    .oneOf([true], '請先閱讀並同意隱私權政策。')
+    .required('請先閱讀並同意隱私權政策。'),
+  privacyPolicyVersion: yup
+    .string()
+    .oneOf([PRIVACY_POLICY_VERSION], '隱私權政策版本已更新，請重新閱讀並同意。')
+    .required('隱私權政策版本已更新，請重新閱讀並同意。'),
 })
 
 const loginSchema = yup
@@ -65,6 +78,10 @@ export const register = async (req: Request, res: Response) => {
   } catch (error) {
     if (error instanceof IdentifierPolicyError) {
       res.status(StatusCodes.BAD_REQUEST).json({ message: error.message })
+      return
+    }
+    if (error instanceof RegistrationConsentError) {
+      res.status(StatusCodes.BAD_REQUEST).json({ message: '請先閱讀並同意隱私權政策。' })
       return
     }
     if (error instanceof RegistrationConflictError) {

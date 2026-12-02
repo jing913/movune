@@ -6,12 +6,22 @@ import {
   canonicalizeUsernameIdentifier,
   type IdentifierKind,
 } from '../utils/identifierPolicy.js'
+import { PRIVACY_POLICY_VERSION } from '../constants/privacyPolicy.js'
 
 export type RegistrationInput = Readonly<{
   account: string
   email: string
   password: string
+  privacyPolicyAccepted: boolean
+  privacyPolicyVersion: string
 }>
+
+export class RegistrationConsentError extends Error {
+  constructor() {
+    super('Privacy Policy consent is required')
+    this.name = 'RegistrationConsentError'
+  }
+}
 
 export type RegistrationConflictField = 'account' | 'email'
 
@@ -41,6 +51,8 @@ type UserWrite = Readonly<{
   displayName: string
   email: string
   password: string
+  privacyPolicyAcceptedAt: Date
+  privacyPolicyVersion: string
 }>
 
 type SaveableUser = Readonly<{
@@ -55,6 +67,7 @@ export type RegistrationServiceDependencies = Readonly<{
   createClaim?: (claim: ClaimWrite, session: ClientSession) => Promise<unknown>
   createUserDocument?: (user: UserWrite) => SaveableUser
   afterClaimCreated?: (kind: IdentifierKind) => void | Promise<void>
+  now?: () => Date
 }>
 
 const isDuplicateKeyError = (error: unknown): error is { code: 11000 } =>
@@ -85,12 +98,20 @@ export const createRegistrationService = (dependencies: RegistrationServiceDepen
   const createClaim = dependencies.createClaim ?? defaultCreateClaim
   const createUserDocument = dependencies.createUserDocument ?? defaultCreateUserDocument
   const afterClaimCreated = dependencies.afterClaimCreated
+  const now = dependencies.now ?? (() => new Date())
 
   return async (input: RegistrationInput) => {
+    if (
+      input.privacyPolicyAccepted !== true ||
+      input.privacyPolicyVersion !== PRIVACY_POLICY_VERSION
+    ) {
+      throw new RegistrationConsentError()
+    }
     const email = canonicalizeEmailIdentifier(input.email)
     const username = canonicalizeUsernameIdentifier(input.account)
     const password = input.password
     const userId = generateUserId()
+    const privacyPolicyAcceptedAt = now()
 
     await transactionRunner(async (session) => {
       try {
@@ -131,6 +152,8 @@ export const createRegistrationService = (dependencies: RegistrationServiceDepen
         displayName: username.representation,
         email: email.representation,
         password,
+        privacyPolicyAcceptedAt,
+        privacyPolicyVersion: PRIVACY_POLICY_VERSION,
       })
       try {
         await user.save({ session })

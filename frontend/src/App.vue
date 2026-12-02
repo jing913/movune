@@ -8,6 +8,7 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const usesAdminLayout = computed(() => route.meta.layout === 'admin')
+const isStandalonePublicPage = computed(() => route.name === 'privacy-policy')
 const startupMessage = computed(() =>
   userStore.authInitializationError === 'timeout'
     ? '連線等待逾時，請再試一次。'
@@ -28,8 +29,10 @@ async function retryStartup() {
 </script>
 
 <template>
+  <DefaultLayout v-if="isStandalonePublicPage" />
+
   <main
-    v-if="userStore.authInitializationStatus === 'loading'"
+    v-else-if="userStore.authInitializationStatus === 'loading'"
     class="startup-shell"
     aria-live="polite"
     aria-busy="true"

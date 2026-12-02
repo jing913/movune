@@ -88,6 +88,41 @@
             </FieldDescription>
             <FieldError id="auth-password-error" :errors="[errors.password]" />
           </Field>
+
+          <Field
+            v-if="mode === 'register'"
+            orientation="horizontal"
+            class="items-start gap-2"
+            :data-invalid="Boolean(errors.privacyPolicyAccepted)"
+          >
+            <Checkbox
+              id="auth-privacy-policy-accepted"
+              v-model="privacyPolicyAccepted"
+              v-bind="privacyPolicyAcceptedAttrs"
+              required
+              :aria-invalid="Boolean(errors.privacyPolicyAccepted)"
+              aria-labelledby="auth-privacy-policy-label"
+              aria-describedby="auth-privacy-policy-requirement auth-privacy-policy-error"
+              class="mt-1"
+            />
+            <div class="min-w-0 text-sm leading-[1.6] text-muted-foreground">
+              <p id="auth-privacy-policy-label">
+                我已閱讀並了解 Movune 的
+                <a
+                  :href="privacyPolicyUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-accent-caramel underline underline-offset-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                  @click.stop
+                  >隱私權政策</a
+                >，並同意 Movune 依該政策所述之目的及方式蒐集、處理與利用我的個人資料。
+              </p>
+              <p id="auth-privacy-policy-requirement" class="mt-1 text-xs">
+                必填：勾選後才能註冊。
+              </p>
+              <FieldError id="auth-privacy-policy-error" :errors="[errors.privacyPolicyAccepted]" />
+            </div>
+          </Field>
         </FieldGroup>
 
         <div v-if="mode === 'login'" class="flex items-center justify-between gap-4">
@@ -122,7 +157,11 @@
           {{ errorMessage }}
         </p>
 
-        <Button type="submit" class="w-full" :disabled="isSubmitting">
+        <Button
+          type="submit"
+          class="w-full"
+          :disabled="isSubmitting || (mode === 'register' && privacyPolicyAccepted !== true)"
+        >
           {{ submitLabel }}
         </Button>
 
@@ -175,6 +214,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useUserStore } from '@/stores/user'
+import { PRIVACY_POLICY_VERSION } from '@/constants/privacyPolicy'
 
 type AuthMode = 'login' | 'register' | 'forgot'
 
@@ -184,6 +224,7 @@ interface AuthFormValues {
   email: string
   password: string
   rememberMe: boolean
+  privacyPolicyAccepted: boolean
 }
 
 interface ApiErrorResponse {
@@ -196,6 +237,7 @@ const emptyFormValues: AuthFormValues = {
   email: '',
   password: '',
   rememberMe: false,
+  privacyPolicyAccepted: false,
 }
 
 const props = defineProps<{
@@ -240,6 +282,7 @@ const loginSchema = toTypedSchema(
     email: yup.string().default(''),
     password: yup.string().required('請輸入密碼'),
     rememberMe: yup.boolean().required(),
+    privacyPolicyAccepted: yup.boolean().default(false),
   }),
 )
 
@@ -250,6 +293,10 @@ const registerSchema = toTypedSchema(
     email: yup.string().required('請輸入電子郵件').email('電子郵件格式不正確'),
     password: yup.string().required('請輸入密碼').min(8, '密碼至少需要 8 個字元'),
     rememberMe: yup.boolean().default(false),
+    privacyPolicyAccepted: yup
+      .boolean()
+      .oneOf([true], '請先閱讀並同意隱私權政策。')
+      .required('請先閱讀並同意隱私權政策。'),
   }),
 )
 
@@ -260,6 +307,7 @@ const forgotPasswordSchema = toTypedSchema(
     email: yup.string().required('請輸入電子郵件').email('電子郵件格式不正確'),
     password: yup.string().default(''),
     rememberMe: yup.boolean().default(false),
+    privacyPolicyAccepted: yup.boolean().default(false),
   }),
 )
 
@@ -281,6 +329,8 @@ const [identifier, identifierAttrs] = defineField('identifier')
 const [email, emailAttrs] = defineField('email')
 const [password, passwordAttrs] = defineField('password')
 const [rememberMe, rememberMeAttrs] = defineField('rememberMe')
+const [privacyPolicyAccepted, privacyPolicyAcceptedAttrs] = defineField('privacyPolicyAccepted')
+const privacyPolicyUrl = `${import.meta.env.BASE_URL}privacy-policy?v=${encodeURIComponent(PRIVACY_POLICY_VERSION)}`
 
 const passwordDescribedBy = computed(() => {
   const descriptions: string[] = []
@@ -342,7 +392,8 @@ const onSubmit = handleSubmit(
       }
 
       if (submittedMode === 'register') {
-        await userStore.register(values.account, values.email, values.password)
+        if (values.privacyPolicyAccepted !== true) return
+        await userStore.register(values.account, values.email, values.password, true)
         mode.value = 'login'
         resetAuthForm()
         clearMessages()

@@ -17,6 +17,12 @@
       <p class="mt-2.5 max-w-xl text-[13px] leading-5 text-muted-foreground">
         This product uses the TMDB API but is not endorsed or certified by TMDB.
       </p>
+      <RouterLink
+        to="/privacy-policy"
+        class="mt-2.5 rounded-sm text-[13px] leading-5 text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
+      >
+        Privacy Policy
+      </RouterLink>
     </div>
   </footer>
 </template>

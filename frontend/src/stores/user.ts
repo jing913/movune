@@ -14,6 +14,7 @@ import {
   createAuthenticatedIdentityState,
   logoutAuthenticatedIdentity,
 } from '@/services/realtimeSession'
+import { PRIVACY_POLICY_VERSION } from '@/constants/privacyPolicy'
 
 interface ApiMessageResponse {
   message: string
@@ -121,11 +122,18 @@ export const useUserStore = defineStore('user', () => {
     authInitializationError.value = null
   }
 
-  async function register(account: string, email: string, password: string) {
+  async function register(
+    account: string,
+    email: string,
+    password: string,
+    privacyPolicyAccepted: true,
+  ) {
     await api.post('/api/auth/register', {
       account,
       email,
       password,
+      privacyPolicyAccepted,
+      privacyPolicyVersion: PRIVACY_POLICY_VERSION,
     })
   }
 
