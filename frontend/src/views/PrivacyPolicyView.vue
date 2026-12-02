@@ -49,7 +49,7 @@ const providers = [
         </h1>
         <p class="mt-4 text-sm leading-6 text-muted-foreground">
           <span class="block">政策版本：{{ PRIVACY_POLICY_VERSION }}</span>
-          <span class="block">生效日期：［正式發布日期］（目前尚未發布）</span>
+          <span class="block">生效日期：2026-12-03</span>
         </p>
       </header>
 

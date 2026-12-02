@@ -52,7 +52,7 @@ describe('WP-12-06 public privacy policy', () => {
       '必要的收件地址及郵件內容將由 Brevo 進行處理',
       '實際寄件地址可能由郵件服務提供者配置或調整',
       '尚未提供自助帳號刪除或完整個人資料匯出功能',
-      '生效日期：［正式發布日期］（目前尚未發布）',
+      '生效日期：2026-12-03',
     ]) {
       assert.match(visibleText, new RegExp(content))
     }
