@@ -37,23 +37,36 @@ describe('WP-12-06 public privacy policy', () => {
     assert.doesNotMatch(footer, /Terms of Service|About|Copyright|Social/)
   })
 
-  it('discloses the implemented data categories, Gmail Limited Use and legal-review boundary', async () => {
+  it('renders the operator-approved publication candidate and preserves its public links', async () => {
     const policy = await source('../src/views/PrivacyPolicyView.vue')
+    const visibleText = policy.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     for (const content of [
-      '帳號與安全資料',
-      '電影與社群活動',
-      '直接訊息',
-      '違規處置',
+      'Movune 重視你的個人資料與隱私權',
+      '二、我們蒐集的個人資料',
+      '三、個人資料的利用目的與方式',
+      '六、外部服務提供者及資料利用地區',
+      '七、Cookie 與登入驗證',
+      'Movune 為個人開發及營運的電影探索與社群互動平台',
       'Google API Services User Data Policy',
       'Limited Use',
       'gmail.send',
-      '一般Movune會員不需要授權自己的Google帳號',
-      '現有產品未提供通用的自助帳號刪除或完整資料匯出功能',
-      '正式公開前仍應由營運者完成法律內容審閱',
+      '一般 Movune 會員不需要授權自己的 Google 帳號',
+      '尚未提供自助帳號刪除或完整個人資料匯出功能',
+      '生效日期：［正式發布日期］（目前尚未發布）',
     ]) {
-      assert.match(policy, new RegExp(content))
+      assert.match(visibleText, new RegExp(content))
     }
-    assert.doesNotMatch(policy, /端對端加密[^。]*提供|法律顧問|Google[^。]*背書Movune/)
+    assert.match(policy, /href="mailto:movune\.app@gmail\.com"/)
+    assert.match(
+      policy,
+      /href="https:\/\/developers\.google\.com\/terms\/api-services-user-data-policy"/,
+    )
+    assert.equal((policy.match(/privacy:/g) ?? []).length, 6)
+    assert.equal((policy.match(/<h2 id="privacy-/g) ?? []).length, 10)
+    assert.doesNotMatch(
+      policy,
+      /正式公開前仍應由營運者完成法律內容審閱|營運者法定姓名|組織登記或地址/,
+    )
   })
 
   it('uses the existing GitHub Pages SPA fallback for direct route refreshes', async () => {
