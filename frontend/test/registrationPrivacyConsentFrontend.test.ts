@@ -16,6 +16,13 @@ describe('WP-12-06 registration privacy consent', () => {
     assert.match(dialog, /if \(values\.privacyPolicyAccepted !== true\) return/)
   })
 
+  it('keeps the validation error relationship without redundant helper copy', async () => {
+    const dialog = await source('../src/components/auth/LoginDialog.vue')
+    assert.doesNotMatch(dialog, /必填：勾選後才能註冊。/)
+    assert.doesNotMatch(dialog, /auth-privacy-policy-requirement/)
+    assert.match(dialog, /aria-describedby="auth-privacy-policy-error"/)
+  })
+
   it('presents the exact approved wording and a deployment-aware new-tab link', async () => {
     const dialog = await source('../src/components/auth/LoginDialog.vue')
     const normalized = dialog.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')

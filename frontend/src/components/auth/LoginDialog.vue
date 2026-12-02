@@ -102,7 +102,7 @@
               required
               :aria-invalid="Boolean(errors.privacyPolicyAccepted)"
               aria-labelledby="auth-privacy-policy-label"
-              aria-describedby="auth-privacy-policy-requirement auth-privacy-policy-error"
+              aria-describedby="auth-privacy-policy-error"
               class="mt-1"
             />
             <div class="min-w-0 text-sm leading-[1.6] text-muted-foreground">
@@ -116,9 +116,6 @@
                   @click.stop
                   >隱私權政策</a
                 >，並同意 Movune 依該政策所述之目的及方式蒐集、處理與利用我的個人資料。
-              </p>
-              <p id="auth-privacy-policy-requirement" class="mt-1 text-xs">
-                必填：勾選後才能註冊。
               </p>
               <FieldError id="auth-privacy-policy-error" :errors="[errors.privacyPolicyAccepted]" />
             </div>
