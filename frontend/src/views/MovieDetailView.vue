@@ -1,5 +1,5 @@
 <template>
-  <div class="page-shell max-w-[80rem] pb-8 pt-6 sm:pt-8">
+  <div class="page-shell max-w-[70rem] pb-8 pt-6 sm:pt-8">
     <nav
       class="mb-6 flex min-w-0 items-center gap-2 text-sm text-muted-foreground"
       aria-label="麵包屑"
@@ -18,9 +18,7 @@
     </nav>
 
     <div v-if="isLoading" aria-label="電影詳情載入中">
-      <div
-        class="grid gap-7 py-2 lg:grid-cols-[minmax(13.5rem,15rem)_minmax(0,1fr)] lg:gap-10 xl:gap-12"
-      >
+      <div class="grid gap-7 py-2 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
         <div class="aspect-[2/3] animate-pulse rounded-sm bg-secondary"></div>
         <div class="py-2">
           <div class="h-4 w-28 animate-pulse rounded bg-secondary"></div>
@@ -64,9 +62,7 @@
     </div>
 
     <div v-else-if="movie">
-      <article
-        class="grid gap-7 py-2 lg:grid-cols-[minmax(13.5rem,15rem)_minmax(0,1fr)] lg:gap-10 xl:gap-12"
-      >
+      <article class="grid gap-7 py-2 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
         <div class="mx-auto flex w-full justify-center lg:mx-0 lg:justify-start">
           <CollectorCase
             :poster-url="movie.poster_path ? getPosterUrl(movie.poster_path) : null"
@@ -85,7 +81,7 @@
             class="mt-3 grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-6"
           >
             <h1
-              class="min-w-0 font-display-zh text-3xl font-semibold leading-[1.14] tracking-tight text-foreground sm:text-4xl xl:text-[2.75rem]"
+              class="min-w-0 font-display-zh text-3xl font-semibold leading-[1.14] tracking-tight text-foreground sm:text-4xl"
             >
               {{ primaryTitle }}
             </h1>
@@ -134,21 +130,21 @@
             </div>
           </dl>
 
-          <section class="mt-6" aria-labelledby="movie-overview-heading">
-            <h2 id="movie-overview-heading" class="text-xl font-bold text-foreground">電影簡介</h2>
+          <section class="mt-6" aria-label="電影簡介">
             <p
               v-if="movie.overview && movie.overviewLocale === 'en-US'"
-              class="mt-2 text-xs text-muted-foreground"
+              class="text-xs text-muted-foreground"
             >
               暫無繁體中文簡介，以下顯示英文資料。
             </p>
             <p
               v-if="movie.overview"
-              class="mt-2 max-w-3xl text-base leading-7 text-muted-foreground"
+              class="max-w-[40rem] text-base leading-[1.8] text-muted-foreground"
+              :class="movie.overviewLocale === 'en-US' ? 'mt-2' : ''"
             >
               {{ movie.overview }}
             </p>
-            <p v-else class="mt-3 text-base text-muted-foreground">目前沒有電影簡介。</p>
+            <p v-else class="text-base text-muted-foreground">目前沒有電影簡介。</p>
           </section>
 
           <div class="mt-6 grid gap-4 border-t border-border pt-5">
@@ -161,11 +157,13 @@
                   isFavoriteMutating ? 'cursor-wait opacity-70' : '',
                 ]"
                 :disabled="isFavoriteMutating"
-                :aria-label="isFavorite ? `取消收藏《${primaryTitle}》` : `收藏《${primaryTitle}》`"
+                :aria-label="
+                  isFavorite ? `管理《${primaryTitle}》的收藏清單` : `收藏《${primaryTitle}》`
+                "
                 :aria-pressed="isFavorite"
                 :aria-busy="isFavoriteMutating"
-                :title="isFavorite ? '取消收藏' : '收藏電影'"
-                @click="toggleFavorite"
+                :title="isFavorite ? '管理收藏清單' : '收藏電影'"
+                @click="handleFavoriteClick"
               >
                 <svg
                   class="size-6"
@@ -191,18 +189,9 @@
                 </p>
               </div>
             </div>
-            <div v-if="userStore.isLoggedIn" class="flex items-center gap-4">
-              <button
-                type="button"
-                class="flex min-h-11 shrink-0 items-center rounded-md border border-control bg-surface-raised px-4 font-semibold transition hover:border-accent-caramel hover:text-accent-caramel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                @click="openCollectionPicker"
-              >
-                管理收藏清單
-              </button>
-              <p class="text-sm leading-6 text-muted-foreground">
-                加入收藏清單不會改變收藏狀態或 Movie DNA。
-              </p>
-            </div>
+            <p v-if="favoriteError" class="text-sm text-destructive" role="alert">
+              {{ favoriteError }}
+            </p>
           </div>
         </div>
       </article>
@@ -320,6 +309,9 @@
       v-model:open="collectionPickerOpen"
       :tmdb-id="movie.id"
       :movie-title="primaryTitle"
+      :favorited="isFavorite"
+      :unfavorite-busy="isFavoriteMutating"
+      @unfavorite="removeFavorite"
     />
   </div>
 </template>
@@ -353,7 +345,8 @@ const userStore = useUserStore()
 const queryCache = useQueryCache()
 const {
   isFavorite: checkIsFavorite,
-  toggleFavorite: toggleFavoriteById,
+  createFavoriteMutation,
+  deleteFavoriteMutation,
   isFavoriteMutating,
 } = useFavorites()
 
@@ -368,6 +361,8 @@ const peopleFollowError = ref('')
 const discussionResolving = ref(false)
 const discussionError = ref('')
 const collectionPickerOpen = ref(false)
+const favoriteOverride = ref<boolean | null>(null)
+const favoriteError = ref('')
 
 function openCollectionPicker() {
   collectionPickerOpen.value = true
@@ -422,7 +417,7 @@ async function togglePeopleFollow(person: UserSummary) {
 
 const isFavorite = computed(() => {
   if (!movie.value) return false
-  return checkIsFavorite(movie.value.id)
+  return favoriteOverride.value ?? checkIsFavorite(movie.value.id)
 })
 
 const primaryTitle = computed(() => (movie.value ? getMoviePrimaryTitle(movie.value) : ''))
@@ -465,6 +460,8 @@ async function loadMovieData(id: number) {
   errorMessage.value = ''
   // 清空舊的電影資料
   movie.value = null
+  favoriteOverride.value = null
+  favoriteError.value = ''
   recommendedMovies.value = []
 
   try {
@@ -481,9 +478,35 @@ async function loadMovieData(id: number) {
   }
 }
 
-function toggleFavorite() {
-  if (!movie.value) return
-  toggleFavoriteById(movie.value.id, movie.value.genres?.map((genre) => genre.id) ?? [])
+async function handleFavoriteClick() {
+  if (!movie.value || isFavoriteMutating.value) return
+  favoriteError.value = ''
+  if (isFavorite.value) {
+    openCollectionPicker()
+    return
+  }
+  try {
+    await createFavoriteMutation.mutateAsync({
+      tmdbId: movie.value.id,
+      genreIds: movie.value.genres?.map((genre) => genre.id) ?? [],
+    })
+    favoriteOverride.value = true
+    openCollectionPicker()
+  } catch {
+    favoriteError.value = '目前無法收藏這部電影，請稍後再試。'
+  }
+}
+
+async function removeFavorite() {
+  if (!movie.value || isFavoriteMutating.value || !isFavorite.value) return
+  favoriteError.value = ''
+  try {
+    await deleteFavoriteMutation.mutateAsync(movie.value.id)
+    favoriteOverride.value = false
+    collectionPickerOpen.value = false
+  } catch {
+    favoriteError.value = '目前無法取消收藏，請稍後再試。'
+  }
 }
 
 onMounted(async () => {

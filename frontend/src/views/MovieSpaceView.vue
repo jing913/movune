@@ -70,7 +70,7 @@ const socialNavigationItems: NavigationItem[] = [
   { id: 'followers', label: '我的粉絲', mobileLabel: '粉絲' },
 ]
 const privacyNavigationItems: NavigationItem[] = [
-  { id: 'messaging-privacy', label: '訊息與互動', mobileLabel: '訊息與互動' },
+  { id: 'messaging-privacy', label: '訊息互動', mobileLabel: '訊息互動' },
   { id: 'blocked-members', label: '已封鎖的會員', mobileLabel: '已封鎖的會員' },
 ]
 const navigationItems = [
@@ -508,18 +508,25 @@ async function toggleFollow(person: UserSummary) {
               </button>
             </div>
           </div>
-          <RouterLink
-            to="/account-settings"
-            class="mt-5 flex min-h-11 w-full items-center rounded-md border-l-2 border-transparent px-3 text-left text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-          >
-            帳號設定
-          </RouterLink>
-          <RouterLink
-            to="/account/violations"
-            class="mt-1 flex min-h-11 w-full items-center rounded-md border-l-2 border-transparent px-3 text-left text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-          >
-            違規紀錄
-          </RouterLink>
+          <div class="mt-5">
+            <p class="px-3 text-[0.68rem] font-bold tracking-[0.14em] text-accent-caramel/85">
+              帳號管理
+            </p>
+            <div class="mt-2 grid gap-1">
+              <RouterLink
+                to="/account-settings"
+                class="flex min-h-11 w-full items-center rounded-md border-l-2 border-transparent pl-7 pr-3 text-left text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+              >
+                帳號設定
+              </RouterLink>
+              <RouterLink
+                to="/account/violations"
+                class="flex min-h-11 w-full items-center rounded-md border-l-2 border-transparent pl-7 pr-3 text-left text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+              >
+                違規紀錄
+              </RouterLink>
+            </div>
+          </div>
         </nav>
       </aside>
 
@@ -547,8 +554,9 @@ async function toggleFollow(person: UserSummary) {
                 <h2 id="profile-heading" class="mt-1 truncate text-2xl font-bold sm:text-3xl">
                   {{ profileDisplayName }}
                 </h2>
-                <p class="text-sm text-muted-foreground">@{{ userStore.currentUser?.account }}</p>
-                <p class="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">
+                <p
+                  class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-muted-foreground"
+                >
                   {{ userStore.currentUser?.bio || '尚未填寫個人簡介。' }}
                 </p>
                 <RouterLink

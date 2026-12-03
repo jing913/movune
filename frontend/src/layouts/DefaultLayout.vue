@@ -13,6 +13,17 @@
     </main>
     <AppFooter />
     <LoginDialog :open="isLoginDialogOpen" @update:open="handleLoginDialogOpenChange" />
+    <Dialog :open="passwordChangeSuccessOpen" @update:open="(open) => !open && continueToLogin()">
+      <DialogContent :show-close-button="false" class="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>密碼修改成功</DialogTitle>
+          <DialogDescription>為了保障你的帳號安全，請使用新密碼重新登入。</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button class="w-full sm:w-auto" @click="continueToLogin">重新登入</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
@@ -22,9 +33,23 @@ import { useRoute, useRouter } from 'vue-router'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AppFooter from '@/components/AppFooter.vue'
 import LoginDialog from '@/components/auth/LoginDialog.vue'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { useAuthDialogState } from '@/composables/useAuthDialogState'
 import { useUserStore } from '@/stores/user'
 
-const isLoginDialogOpen = ref(false)
+const {
+  loginDialogOpen: isLoginDialogOpen,
+  passwordChangeSuccessOpen,
+  continueToLogin,
+} = useAuthDialogState()
 const loginDialogOpener = ref<HTMLElement | null>(null)
 const route = useRoute()
 const router = useRouter()

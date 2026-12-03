@@ -26,13 +26,12 @@
                 type="button"
                 variant="ghost"
                 size="icon"
-                class="absolute top-0 right-0 h-9 w-9 text-muted-foreground hover:bg-transparent hover:text-foreground"
-                :aria-label="showPassword ? '隱藏新密碼' : '顯示新密碼'"
-                :aria-pressed="showPassword"
+                class="absolute top-1/2 right-1 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'"
                 @click="showPassword = !showPassword"
               >
-                <EyeOffIcon v-if="showPassword" />
-                <EyeIcon v-else />
+                <EyeIcon v-if="showPassword" />
+                <EyeOffIcon v-else />
               </Button>
             </div>
             <FieldDescription id="reset-password-description">密碼至少 8 個字元</FieldDescription>
@@ -59,13 +58,12 @@
                 type="button"
                 variant="ghost"
                 size="icon"
-                class="absolute top-0 right-0 h-9 w-9 text-muted-foreground hover:bg-transparent hover:text-foreground"
-                :aria-label="showPasswordConfirmation ? '隱藏確認密碼' : '顯示確認密碼'"
-                :aria-pressed="showPasswordConfirmation"
+                class="absolute top-1/2 right-1 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                :aria-label="showPasswordConfirmation ? '隱藏密碼' : '顯示密碼'"
                 @click="showPasswordConfirmation = !showPasswordConfirmation"
               >
-                <EyeOffIcon v-if="showPasswordConfirmation" />
-                <EyeIcon v-else />
+                <EyeIcon v-if="showPasswordConfirmation" />
+                <EyeOffIcon v-else />
               </Button>
             </div>
             <FieldError

@@ -53,7 +53,7 @@ const sharedFavoriteCount = computed(() => props.formalRevealableSharedFavoriteT
       <div class="min-w-0 flex-1">
         <h3 class="truncate text-base font-bold text-foreground sm:text-lg">{{ displayName }}</h3>
         <p class="truncate text-xs text-muted-foreground">
-          @{{ person.account }} · {{ person.followerCount }} 粉絲 · {{ person.followingCount }} 關注
+          {{ person.followerCount }} 粉絲 · {{ person.followingCount }} 關注
         </p>
       </div>
       <button
@@ -74,7 +74,9 @@ const sharedFavoriteCount = computed(() => props.formalRevealableSharedFavoriteT
       </button>
     </div>
 
-    <p class="mt-3 line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground">
+    <p
+      class="mt-3 line-clamp-2 min-h-10 whitespace-pre-line text-sm leading-5 text-muted-foreground"
+    >
       {{ person.bio || '這位會員尚未填寫自我介紹。' }}
     </p>
 

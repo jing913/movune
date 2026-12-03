@@ -110,6 +110,16 @@ const detailPane = ref<HTMLElement | null>(null)
 const detailHeading = ref<HTMLElement | null>(null)
 const messagePane = ref<HTMLElement | null>(null)
 const listPane = ref<HTMLElement | null>(null)
+const listScrollPositions = new Map<Tab, number>()
+
+function rememberListScroll(tab = activeTab.value) {
+  if (listPane.value) listScrollPositions.set(tab, listPane.value.scrollTop)
+}
+
+async function restoreListScroll(tab = activeTab.value) {
+  await nextTick()
+  if (listPane.value) listPane.value.scrollTop = listScrollPositions.get(tab) ?? 0
+}
 const tabList = ref<HTMLElement | null>(null)
 const messageTabList = ref<HTMLElement | null>(null)
 const notificationActionError = ref('')
@@ -470,6 +480,7 @@ async function resolvePendingDirect(action: 'accept' | 'decline') {
 }
 
 async function selectTab(tab: Tab) {
+  rememberListScroll()
   directPresentationOwnership.invalidate()
   await router.push({ path: '/inbox', query: { tab } })
 }
@@ -871,6 +882,7 @@ watch(
       directPageLoading.value = false
     }
     await loadList()
+    await restoreListScroll(nextTab)
   },
   { immediate: true },
 )
@@ -1023,12 +1035,12 @@ onBeforeUnmount(() => {
       :id="`inbox-panel-${activeTab}`"
       role="tabpanel"
       :aria-labelledby="`inbox-tab-${activeTab}`"
-      class="mt-5 grid min-h-[30rem] overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-[minmax(18rem,.8fr)_minmax(0,1.2fr)]"
+      class="mt-5 grid min-h-[30rem] overflow-hidden rounded-xl border border-border bg-card lg:h-[calc(100dvh-8rem)] lg:max-h-[50rem] lg:grid-cols-[minmax(18rem,.8fr)_minmax(0,1.2fr)]"
     >
       <div
         ref="listPane"
         tabindex="-1"
-        class="min-w-0 border-border lg:h-[calc(100dvh-12rem)] lg:min-h-[30rem] lg:max-h-[46rem] lg:overflow-y-auto lg:border-r"
+        class="min-w-0 border-border lg:h-full lg:min-h-0 lg:overflow-y-auto lg:border-r"
         :class="isMobileDetail ? 'hidden lg:block' : 'block'"
       >
         <div v-if="activeTab === 'messages'" class="border-b border-border bg-surface/40 p-3">
@@ -1246,7 +1258,7 @@ onBeforeUnmount(() => {
       <aside
         ref="detailPane"
         tabindex="-1"
-        class="h-full min-w-0"
+        class="h-full min-w-0 lg:min-h-0 lg:overflow-y-auto"
         :class="isMobileDetail ? 'block' : 'hidden lg:block'"
       >
         <div
@@ -1366,7 +1378,7 @@ onBeforeUnmount(() => {
             </p>
           </div>
         </div>
-        <div v-else class="flex h-[calc(100dvh-12rem)] min-h-[30rem] max-h-[46rem] flex-col">
+        <div v-else class="flex min-h-[30rem] flex-col lg:h-full lg:min-h-0">
           <header
             class="sticky top-0 z-10 flex min-h-16 items-center gap-3 border-b border-border bg-card px-4"
           >

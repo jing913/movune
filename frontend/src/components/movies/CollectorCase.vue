@@ -58,7 +58,7 @@ watch(
 
 <style scoped>
 .collector-case {
-  --case-width: clamp(200px, 18vw, 240px);
+  --case-width: 240px;
   --case-depth: calc(var(--case-width) * 0.12);
   position: relative;
   display: flex;
@@ -73,9 +73,10 @@ watch(
   position: relative;
   z-index: 1;
   width: var(--case-width);
+  height: calc(var(--case-width) * 1.5);
   max-width: 100%;
   aspect-ratio: 2 / 3;
-  transform: rotateY(30deg);
+  transform: rotateY(18deg);
   transform-origin: center center;
   transform-style: preserve-3d;
 }

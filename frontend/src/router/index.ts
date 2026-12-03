@@ -246,7 +246,8 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, from, savedPosition) {
+    if (to.path === '/inbox' && from.path === '/inbox') return false
     if (!savedPosition) return { left: 0, top: 0 }
 
     // Async movie grids need one render cycle before the previous document height exists again.

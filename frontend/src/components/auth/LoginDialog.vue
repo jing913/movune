@@ -8,9 +8,9 @@
         <DialogDescription>{{ dialogDescription }}</DialogDescription>
       </DialogHeader>
 
-      <form class="space-y-4 sm:space-y-6" novalidate @submit="onSubmit">
-        <FieldGroup class="gap-4 sm:gap-5">
-          <Field v-if="mode === 'register'" :data-invalid="Boolean(errors.account)">
+      <form class="space-y-6" novalidate @submit="onSubmit">
+        <FieldGroup class="gap-4">
+          <Field v-if="mode === 'register'" class="gap-2" :data-invalid="Boolean(errors.account)">
             <FieldLabel for="auth-account">帳號</FieldLabel>
             <Input
               id="auth-account"
@@ -22,11 +22,11 @@
               :aria-invalid="Boolean(errors.account)"
               :aria-describedby="errors.account ? 'auth-account-error' : undefined"
             />
-            <FieldDescription>可用於登入，建立後無法修改。</FieldDescription>
+            <FieldDescription class="!mt-0">帳號建立後無法修改。</FieldDescription>
             <FieldError id="auth-account-error" :errors="[errors.account]" />
           </Field>
 
-          <Field v-if="mode === 'login'" :data-invalid="Boolean(errors.identifier)">
+          <Field v-if="mode === 'login'" class="gap-2" :data-invalid="Boolean(errors.identifier)">
             <FieldLabel for="auth-identifier">帳號或電子郵件</FieldLabel>
             <Input
               id="auth-identifier"
@@ -40,7 +40,7 @@
             <FieldError :errors="[errors.identifier]" />
           </Field>
 
-          <Field v-else :data-invalid="Boolean(errors.email)">
+          <Field v-else class="gap-2" :data-invalid="Boolean(errors.email)">
             <FieldLabel for="auth-email">電子郵件</FieldLabel>
             <Input
               id="auth-email"
@@ -53,10 +53,9 @@
               :aria-describedby="errors.email ? 'auth-email-error' : undefined"
             />
             <FieldError id="auth-email-error" :errors="[errors.email]" />
-            <FieldDescription v-if="mode === 'register'">用於登入與帳號安全。</FieldDescription>
           </Field>
 
-          <Field v-if="mode !== 'forgot'" :data-invalid="Boolean(errors.password)">
+          <Field v-if="mode !== 'forgot'" class="gap-2" :data-invalid="Boolean(errors.password)">
             <FieldLabel for="auth-password">密碼</FieldLabel>
             <div class="relative">
               <Input
@@ -74,16 +73,19 @@
                 type="button"
                 variant="ghost"
                 size="icon"
-                class="absolute top-0 right-0 h-9 w-9 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                class="absolute top-1/2 right-1 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:bg-transparent hover:text-foreground"
                 :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'"
-                :aria-pressed="showPassword"
                 @click="showPassword = !showPassword"
               >
-                <EyeOffIcon v-if="showPassword" />
-                <EyeIcon v-else />
+                <EyeIcon v-if="showPassword" />
+                <EyeOffIcon v-else />
               </Button>
             </div>
-            <FieldDescription v-if="mode === 'register'" id="auth-password-description">
+            <FieldDescription
+              v-if="mode === 'register'"
+              id="auth-password-description"
+              class="!mt-0"
+            >
               密碼至少 8 個字元
             </FieldDescription>
             <FieldError id="auth-password-error" :errors="[errors.password]" />
@@ -117,7 +119,11 @@
                   >隱私權政策</a
                 >，並同意 Movune 依該政策所述之目的及方式蒐集、處理與利用我的個人資料。
               </p>
-              <FieldError id="auth-privacy-policy-error" :errors="[errors.privacyPolicyAccepted]" />
+              <FieldError
+                id="auth-privacy-policy-error"
+                class="mt-2"
+                :errors="[errors.privacyPolicyAccepted]"
+              />
             </div>
           </Field>
         </FieldGroup>

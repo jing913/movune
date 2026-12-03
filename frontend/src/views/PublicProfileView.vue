@@ -217,15 +217,12 @@ onBeforeUnmount(() => realtimeCleanups.forEach((cleanup) => cleanup()))
               v-if="followSummary"
               class="mt-2 flex flex-wrap gap-x-2 text-sm text-muted-foreground"
             >
-              <span class="break-all">@{{ profile.account }}</span
-              ><span aria-hidden="true">·</span> <span>{{ followSummary.followerCount }} 粉絲</span
-              ><span aria-hidden="true">·</span>
+              <span>{{ followSummary.followerCount }} 粉絲</span><span aria-hidden="true">·</span>
               <span>{{ followSummary.followingCount }} 關注</span>
             </p>
-            <p v-else class="mt-2 break-all text-sm text-muted-foreground">
-              @{{ profile.account }}
-            </p>
-            <p class="mt-4 max-w-2xl break-words leading-7 text-muted-foreground">
+            <p
+              class="mt-4 max-w-2xl whitespace-pre-line break-words leading-7 text-muted-foreground"
+            >
               {{ profile.bio || '這位會員尚未填寫自我介紹。' }}
             </p>
             <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
