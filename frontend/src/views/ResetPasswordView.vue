@@ -91,7 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { EyeIcon, EyeOffIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/yup'
 import axios from 'axios'
@@ -125,8 +125,14 @@ const showPasswordConfirmation = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-const resetToken = computed(() => {
-  return typeof route.query.token === 'string' ? route.query.token : ''
+const resetToken = ref(typeof route.query.token === 'string' ? route.query.token : '')
+
+onMounted(async () => {
+  if (!resetToken.value) return
+
+  const query = { ...route.query }
+  delete query.token
+  await router.replace({ path: route.path, query, hash: route.hash })
 })
 
 const displayError = computed(() => {
@@ -183,7 +189,6 @@ const onSubmit = handleSubmit(async (values) => {
     showPassword.value = false
     showPasswordConfirmation.value = false
     successMessage.value = message
-    await router.replace({ path: route.path })
   } catch (error) {
     if (axios.isAxiosError<ApiErrorResponse>(error) && error.response?.data.message) {
       errorMessage.value = error.response.data.message

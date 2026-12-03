@@ -229,7 +229,7 @@ export const createBrevoTransport = (
           body: JSON.stringify({
             sender: { name: OFFICIAL_EMAIL_SENDER.name, email: OFFICIAL_EMAIL_SENDER.address },
             replyTo: { email: configuration.replyTo },
-            to: [{ email: message.to }],
+            to: [{ email: message.to, contactPixelTrackingConsent: false }],
             subject: message.subject,
             textContent: message.text,
             ...(message.html === undefined ? {} : { htmlContent: message.html }),

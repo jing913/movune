@@ -4,10 +4,10 @@ This document records the reviewable source boundary for the Movune public portf
 
 ## Source boundary
 
-- Canonical private Phase 12 candidate: `f8ddbc762631d0be63a91dc30c86ccaedee01172`
-- Public baseline used to prepare the final frontend-only candidate: `0d8d03db7d541ea472972f773abf334c84c384c8`
+- Canonical private Phase 12 candidate: `63fbe3f5aea29c461054873446247a3f7029a7d2`
+- Public baseline used to prepare the consolidated security candidate: `79a33c691238a603631b6872be37f4ad3c4d21a2`
 - Combined REV-02 release baseline: `579be67aa7dab091ce68168026c886a7a1709b5a`
-- Candidate status at preparation: final frontend source publication; manual Production deployment remains pending
+- Candidate status at preparation: consolidated frontend and backend security publication; coordinated Production deployment remains pending
 
 Application files are selected by the generated bounded publication manifest. It preserves public-specific content, includes accepted REV-02 and required Item 4 dependency paths, and records every selective adaptation. The unrelated dirty public worktree and private untracked operational `scripts/` are not used.
 
@@ -35,7 +35,7 @@ Intentionally excluded:
 - the loopback-only synthetic preview runtime, its fixtures and credentials;
 - private operator-acceptance tests and internal acceptance artifacts.
 
-The final frontend-only publication preserves the public baseline's Production backend tree unchanged. Only the allowlisted frontend implementation and curated regression tests needed for the accepted UI refinements are carried forward.
+The consolidated security publication changes only the allowlisted security-link frontend files, the Brevo recipient tracking-consent payload, their curated regression tests, and this manifest. It preserves all unrelated frontend and backend content.
 
 ## Included asset provenance
 

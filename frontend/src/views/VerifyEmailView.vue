@@ -1,23 +1,28 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { verifyEmailChange } from '@/services/users'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
+const router = useRouter()
+const verificationToken = typeof route.query.token === 'string' ? route.query.token : ''
 const status = ref('正在驗證電子郵件…')
 const failed = ref(false)
 const store = useUserStore()
 
 onMounted(async () => {
-  const token = typeof route.query.token === 'string' ? route.query.token : ''
-  if (!token) {
+  if (!verificationToken) {
     failed.value = true
     status.value = '驗證連結缺少必要資訊。'
     return
   }
   try {
-    const result = await verifyEmailChange(token)
+    const query = { ...route.query }
+    delete query.token
+    await router.replace({ path: route.path, query, hash: route.hash })
+
+    const result = await verifyEmailChange(verificationToken)
     if (store.isLoggedIn) await store.logout().catch(() => undefined)
     status.value = result
   } catch {

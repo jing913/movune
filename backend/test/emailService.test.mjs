@@ -79,7 +79,9 @@ describe('WP-12-06 Brevo HTTPS email transport', () => {
     const payload = JSON.parse(request.options.body)
     assert.deepEqual(payload.sender, { name: 'Movune', email: 'movune.app@gmail.com' })
     assert.deepEqual(payload.replyTo, { email: 'movune.app@gmail.com' })
-    assert.deepEqual(payload.to, [{ email: 'member@example.test' }])
+    assert.deepEqual(payload.to, [
+      { email: 'member@example.test', contactPixelTrackingConsent: false },
+    ])
     assert.equal(payload.subject, 'Movune 密碼重設')
     assert.match(payload.textContent, /reset-password\?token=local-token/)
     assert.doesNotMatch(request.options.body, /brevosend\.com/)
