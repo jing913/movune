@@ -72,7 +72,7 @@
       </p>
       <p
         v-if="formattedRating"
-        class="mt-3 flex items-center gap-1.5 font-ui-en text-sm font-semibold text-foreground"
+        class="relative mt-3 flex items-center gap-1.5 font-ui-en text-sm font-semibold text-foreground"
       >
         <span class="text-accent-caramel" aria-hidden="true">★</span>
         <span>{{ formattedRating }}</span>

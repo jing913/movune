@@ -60,4 +60,13 @@ describe('WP-12-05 UI consistency and collector case', () => {
       /tabindex=|role="button"|@click=|@pointer|PointerEvent|matchMedia|requestAnimationFrame|transition:/,
     )
   })
+
+  it('contains movie-card screen-reader text within each horizontal card', async () => {
+    const card = await source('../src/components/MovieCard.vue')
+    assert.match(
+      card,
+      /class="relative mt-3 flex items-center gap-1\.5[^"]*"[\s\S]*<span class="sr-only">，滿分 10 分<\/span>/,
+    )
+    assert.doesNotMatch(card, /<span class="sr-only"[^>]*style=/)
+  })
 })
